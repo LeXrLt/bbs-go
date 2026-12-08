@@ -395,7 +395,7 @@ function AnnouncementReadingField({
   )
 }
 
-function WorthWatchingTable({ group }: { group: AnnouncementGroup }) {
+function AnnouncementReadingTable({ group }: { group: AnnouncementGroup }) {
   const { t } = useI18n()
   const labels = {
     company: t("pages.dailyReview.table.companyAndCode"),
@@ -406,7 +406,7 @@ function WorthWatchingTable({ group }: { group: AnnouncementGroup }) {
 
   return (
     <table
-      className="daily-review-data-table daily-review-worth-watching-table"
+      className="daily-review-data-table daily-review-announcement-reading-table"
       aria-label={group.title}
       role="table"
     >
@@ -599,8 +599,8 @@ function AnnouncementReviewContent({ html }: { html: string }) {
             <h3>{group.title}</h3>
             <span>{group.entries.length}</span>
           </div>
-          {group.title === "值得关注" ? (
-            <WorthWatchingTable group={group} />
+          {group.title === "值得关注" || group.title === "其他跟踪事项" ? (
+            <AnnouncementReadingTable group={group} />
           ) : (
             <div className="daily-review-table-scroll">
               <table className="daily-review-data-table daily-review-announcement-table">

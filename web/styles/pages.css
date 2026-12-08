@@ -711,27 +711,27 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .daily-review-data-table.daily-review-worth-watching-table {
+  .daily-review-data-table.daily-review-announcement-reading-table {
     table-layout: fixed;
     font-size: 1rem;
     line-height: 1.8;
   }
 
-  .daily-review-worth-watching-table thead th:nth-child(1),
-  .daily-review-worth-watching-table thead th:nth-child(2) {
+  .daily-review-announcement-reading-table thead th:nth-child(1),
+  .daily-review-announcement-reading-table thead th:nth-child(2) {
     width: 14%;
   }
 
-  .daily-review-worth-watching-table thead th:nth-child(3) {
+  .daily-review-announcement-reading-table thead th:nth-child(3) {
     width: 50%;
   }
 
-  .daily-review-worth-watching-table thead th:nth-child(4) {
+  .daily-review-announcement-reading-table thead th:nth-child(4) {
     width: 22%;
   }
 
-  .daily-review-data-table.daily-review-worth-watching-table th,
-  .daily-review-data-table.daily-review-worth-watching-table td {
+  .daily-review-data-table.daily-review-announcement-reading-table th,
+  .daily-review-data-table.daily-review-announcement-reading-table td {
     padding: 1rem 0.75rem;
     border-right: 0;
     font-size: inherit;
@@ -741,23 +741,23 @@
     vertical-align: top;
   }
 
-  .daily-review-data-table.daily-review-worth-watching-table tr > :first-child {
+  .daily-review-data-table.daily-review-announcement-reading-table tr > :first-child {
     padding-left: 0;
   }
 
-  .daily-review-data-table.daily-review-worth-watching-table tr > :last-child {
+  .daily-review-data-table.daily-review-announcement-reading-table tr > :last-child {
     padding-right: 0;
   }
 
-  .daily-review-data-table.daily-review-worth-watching-table thead th {
+  .daily-review-data-table.daily-review-announcement-reading-table thead th {
     padding-top: 0.5rem;
     padding-bottom: 0.5rem;
     background: transparent;
     font-weight: 700;
   }
 
-  .daily-review-data-table.daily-review-worth-watching-table tbody > tr:nth-child(even),
-  .daily-review-data-table.daily-review-worth-watching-table tbody > tr:hover {
+  .daily-review-data-table.daily-review-announcement-reading-table tbody > tr:nth-child(even),
+  .daily-review-data-table.daily-review-announcement-reading-table tbody > tr:hover {
     background: transparent;
   }
 
@@ -835,12 +835,12 @@
   }
 
   @media (max-width: 767px) {
-    .daily-review-worth-watching-table,
-    .daily-review-worth-watching-table tbody {
+    .daily-review-announcement-reading-table,
+    .daily-review-announcement-reading-table tbody {
       display: block;
     }
 
-    .daily-review-worth-watching-table thead {
+    .daily-review-announcement-reading-table thead {
       position: absolute;
       width: 1px;
       height: 1px;
@@ -850,19 +850,19 @@
       white-space: nowrap;
     }
 
-    .daily-review-data-table.daily-review-worth-watching-table tbody > tr {
+    .daily-review-data-table.daily-review-announcement-reading-table tbody > tr {
       display: grid;
       gap: 0.875rem;
       padding-block: 1.25rem;
       border-bottom: 1px solid var(--border);
     }
 
-    .daily-review-data-table.daily-review-worth-watching-table tbody > tr:last-child {
+    .daily-review-data-table.daily-review-announcement-reading-table tbody > tr:last-child {
       border-bottom: 0;
     }
 
-    .daily-review-data-table.daily-review-worth-watching-table tbody th,
-    .daily-review-data-table.daily-review-worth-watching-table tbody td {
+    .daily-review-data-table.daily-review-announcement-reading-table tbody th,
+    .daily-review-data-table.daily-review-announcement-reading-table tbody td {
       display: block;
       width: 100%;
       min-width: 0;
