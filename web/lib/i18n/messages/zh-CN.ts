@@ -1477,6 +1477,10 @@ const zhCN = {
       table: {
         market: "市场",
         company: "公司",
+        companyAndCode: "公司简称及代码",
+        title: "标题",
+        coreContent: "核心内容",
+        followUp: "后续跟踪",
         change: "最新变化",
         announcement: "公告事项",
         reason: "关注理由",
