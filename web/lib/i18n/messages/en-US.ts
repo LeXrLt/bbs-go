@@ -1506,6 +1506,10 @@ const enUS = {
       table: {
         market: "Market",
         company: "Company",
+        companyAndCode: "Company and ticker",
+        title: "Title",
+        coreContent: "Core content",
+        followUp: "Follow-up",
         change: "Latest changes",
         announcement: "Announcement",
         reason: "Why it matters",

@@ -84,6 +84,7 @@ interface AnnouncementEntry {
   company: string
   time: string
   title: string
+  titleHtml: string
   fields: AnnouncementField[]
   searchableText: string
 }
@@ -113,6 +114,7 @@ const announcementSummaryFields = new Set([
   "市场",
   "代码",
   "公司",
+  "公司简称及代码",
   "公告时间",
   "标题",
   "事项",
@@ -223,9 +225,10 @@ function parseAnnouncementHtml(html: string): ParsedAnnouncements | null {
         }
         const market = value("市场").text
         const code = value("代码").text
-        const company = value("公司").text
+        const company = value("公司").text || value("公司简称及代码").text
         const time = value("公告时间").text
-        const title = value("标题").text || value("事项").text
+        const titleValue = value("标题").text ? value("标题") : value("事项")
+        const title = titleValue.text
         const fields = headers.flatMap((label, cellIndex) => {
           const cell = cells[cellIndex]
           if (!cell || announcementSummaryFields.has(label)) return []
@@ -246,6 +249,7 @@ function parseAnnouncementHtml(html: string): ParsedAnnouncements | null {
           company,
           time,
           title,
+          titleHtml: titleValue.html,
           fields,
           searchableText: [
             market,
@@ -368,6 +372,158 @@ function FocusReviewContent({ html }: { html: string }) {
   )
 }
 
+const announcementCoreLabels = new Set(["核心内容", "特殊事件要点"])
+const announcementFollowUpLabels = new Set(["后续跟踪", "后续关注"])
+
+function AnnouncementReadingField({
+  field,
+  showLabel = false,
+}: {
+  field: AnnouncementField
+  showLabel?: boolean
+}) {
+  return (
+    <div className="daily-review-reading-field">
+      {showLabel ? (
+        <span className="daily-review-reading-field-label">{field.label}</span>
+      ) : null}
+      <HtmlImagePreview
+        html={field.html}
+        className="daily-review-reading-html"
+      />
+    </div>
+  )
+}
+
+function WorthWatchingTable({ group }: { group: AnnouncementGroup }) {
+  const { t } = useI18n()
+  const labels = {
+    company: t("pages.dailyReview.table.companyAndCode"),
+    title: t("pages.dailyReview.table.title"),
+    core: t("pages.dailyReview.table.coreContent"),
+    followUp: t("pages.dailyReview.table.followUp"),
+  }
+
+  return (
+    <table
+      className="daily-review-data-table daily-review-worth-watching-table"
+      aria-label={group.title}
+      role="table"
+    >
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">
+            {labels.company}
+          </th>
+          <th scope="col" role="columnheader">
+            {labels.title}
+          </th>
+          <th scope="col" role="columnheader">
+            {labels.core}
+          </th>
+          <th scope="col" role="columnheader">
+            {labels.followUp}
+          </th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        {group.entries.map((entry) => {
+          const populatedFields = entry.fields.filter(
+            (field) => field.text || /<img\b/i.test(field.html)
+          )
+          const coreFields = populatedFields.filter((field) =>
+            announcementCoreLabels.has(field.label)
+          )
+          const followUpFields = populatedFields.filter((field) =>
+            announcementFollowUpLabels.has(field.label)
+          )
+          const supplementaryFields = populatedFields.filter(
+            (field) =>
+              !announcementCoreLabels.has(field.label) &&
+              !announcementFollowUpLabels.has(field.label)
+          )
+
+          return (
+            <tr key={entry.id} role="row">
+              <th scope="row" role="rowheader">
+                <span className="daily-review-reading-company">
+                  {entry.company || "--"}
+                </span>
+                {entry.code ? (
+                  <span className="daily-review-reading-code">
+                    ({entry.code})
+                  </span>
+                ) : null}
+                {entry.market || entry.time ? (
+                  <div className="daily-review-reading-meta">
+                    {entry.market ? <span>{entry.market}</span> : null}
+                    {entry.time ? <span>{entry.time}</span> : null}
+                  </div>
+                ) : null}
+              </th>
+              <td role="cell">
+                <span
+                  className="daily-review-reading-mobile-label"
+                  aria-hidden="true"
+                >
+                  {labels.title}
+                </span>
+                {entry.titleHtml ? (
+                  <HtmlImagePreview
+                    html={entry.titleHtml}
+                    className="daily-review-reading-html daily-review-reading-title"
+                  />
+                ) : (
+                  "--"
+                )}
+              </td>
+              <td role="cell">
+                <span
+                  className="daily-review-reading-mobile-label"
+                  aria-hidden="true"
+                >
+                  {labels.core}
+                </span>
+                {coreFields.length
+                  ? coreFields.map((field) => (
+                      <AnnouncementReadingField
+                        key={field.label}
+                        field={field}
+                      />
+                    ))
+                  : "--"}
+                {supplementaryFields.map((field) => (
+                  <AnnouncementReadingField
+                    key={field.label}
+                    field={field}
+                    showLabel
+                  />
+                ))}
+              </td>
+              <td role="cell">
+                <span
+                  className="daily-review-reading-mobile-label"
+                  aria-hidden="true"
+                >
+                  {labels.followUp}
+                </span>
+                {followUpFields.length
+                  ? followUpFields.map((field) => (
+                      <AnnouncementReadingField
+                        key={field.label}
+                        field={field}
+                      />
+                    ))
+                  : "--"}
+              </td>
+            </tr>
+          )
+        })}
+      </tbody>
+    </table>
+  )
+}
+
 function AnnouncementReviewContent({ html }: { html: string }) {
   const { t } = useI18n()
   const [query, setQuery] = React.useState("")
@@ -443,194 +599,200 @@ function AnnouncementReviewContent({ html }: { html: string }) {
             <h3>{group.title}</h3>
             <span>{group.entries.length}</span>
           </div>
-          <div className="daily-review-table-scroll">
-            <table className="daily-review-data-table daily-review-announcement-table">
-              <thead>
-                <tr>
-                  <th>{t("pages.dailyReview.table.market")}</th>
-                  <th>{t("pages.dailyReview.table.company")}</th>
-                  <th>{t("pages.dailyReview.table.announcement")}</th>
-                  <th>{t("pages.dailyReview.table.reason")}</th>
-                  <th>{t("pages.dailyReview.table.time")}</th>
-                  <th aria-label={t("pages.dailyReview.table.details")} />
-                </tr>
-              </thead>
-              <tbody>
-                {group.entries.map((entry) => {
-                  const expanded = expandedIds.has(entry.id)
-                  const highlight = entry.fields.find((field) =>
-                    ["关注理由", "判断"].includes(field.label)
-                  )
-                  const marketCap = entry.fields.find(
-                    (field) => field.label === "市值是否达标"
-                  )
-                  const coreContent = entry.fields.find((field) =>
-                    ["核心内容", "特殊事件要点"].includes(field.label)
-                  )
-                  const followUp = entry.fields.find((field) =>
-                    ["后续跟踪", "后续关注"].includes(field.label)
-                  )
-                  return (
-                    <React.Fragment key={entry.id}>
-                      <tr className="daily-review-announcement-main-row">
-                        <td>
-                          <span
-                            className={cn(
-                              "daily-review-market-badge",
-                              entry.market === "A股" &&
-                                "daily-review-market-badge-a"
-                            )}
-                          >
-                            {entry.market || "--"}
-                          </span>
-                        </td>
-                        <th scope="row">
-                          <span
-                            className="daily-review-announcement-company-stack"
-                            title={
-                              [
+          {group.title === "值得关注" ? (
+            <WorthWatchingTable group={group} />
+          ) : (
+            <div className="daily-review-table-scroll">
+              <table className="daily-review-data-table daily-review-announcement-table">
+                <thead>
+                  <tr>
+                    <th>{t("pages.dailyReview.table.market")}</th>
+                    <th>{t("pages.dailyReview.table.company")}</th>
+                    <th>{t("pages.dailyReview.table.announcement")}</th>
+                    <th>{t("pages.dailyReview.table.reason")}</th>
+                    <th>{t("pages.dailyReview.table.time")}</th>
+                    <th aria-label={t("pages.dailyReview.table.details")} />
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.entries.map((entry) => {
+                    const expanded = expandedIds.has(entry.id)
+                    const highlight = entry.fields.find((field) =>
+                      ["关注理由", "判断"].includes(field.label)
+                    )
+                    const marketCap = entry.fields.find(
+                      (field) => field.label === "市值是否达标"
+                    )
+                    const coreContent = entry.fields.find((field) =>
+                      ["核心内容", "特殊事件要点"].includes(field.label)
+                    )
+                    const followUp = entry.fields.find((field) =>
+                      ["后续跟踪", "后续关注"].includes(field.label)
+                    )
+                    return (
+                      <React.Fragment key={entry.id}>
+                        <tr className="daily-review-announcement-main-row">
+                          <td>
+                            <span
+                              className={cn(
+                                "daily-review-market-badge",
+                                entry.market === "A股" &&
+                                  "daily-review-market-badge-a"
+                              )}
+                            >
+                              {entry.market || "--"}
+                            </span>
+                          </td>
+                          <th scope="row">
+                            <span
+                              className="daily-review-announcement-company-stack"
+                              title={[
                                 [entry.company || entry.title, entry.code]
                                   .filter(Boolean)
                                   .join(" "),
                                 marketCap?.text,
                               ]
                                 .filter(Boolean)
-                                .join("\n")
-                            }
-                          >
-                            <span className="daily-review-announcement-company-cell">
-                              <span className="daily-review-announcement-company">
-                                {entry.company || entry.title}
+                                .join("\n")}
+                            >
+                              <span className="daily-review-announcement-company-cell">
+                                <span className="daily-review-announcement-company">
+                                  {entry.company || entry.title}
+                                </span>
+                                {entry.code ? (
+                                  <span className="daily-review-announcement-code">
+                                    {entry.code}
+                                  </span>
+                                ) : null}
                               </span>
-                              {entry.code ? (
-                                <span className="daily-review-announcement-code">
-                                  {entry.code}
+                              {marketCap ? (
+                                <span className="daily-review-announcement-secondary">
+                                  <span className="daily-review-announcement-secondary-label">
+                                    {t(
+                                      "pages.dailyReview.table.marketCapShort"
+                                    )}
+                                  </span>
+                                  <span className="daily-review-announcement-secondary-text">
+                                    {marketCap.text}
+                                  </span>
                                 </span>
                               ) : null}
                             </span>
-                            {marketCap ? (
+                          </th>
+                          <td
+                            className="daily-review-announcement-summary-cell"
+                            title={[entry.title, coreContent?.text]
+                              .filter(Boolean)
+                              .join("\n")}
+                          >
+                            <span className="daily-review-announcement-title">
+                              {entry.title}
+                            </span>
+                            {coreContent ? (
                               <span className="daily-review-announcement-secondary">
                                 <span className="daily-review-announcement-secondary-label">
-                                  {t("pages.dailyReview.table.marketCapShort")}
+                                  {t(
+                                    "pages.dailyReview.table.coreContentShort"
+                                  )}
                                 </span>
                                 <span className="daily-review-announcement-secondary-text">
-                                  {marketCap.text}
+                                  {coreContent.text}
                                 </span>
                               </span>
                             ) : null}
-                          </span>
-                        </th>
-                        <td
-                          className="daily-review-announcement-summary-cell"
-                          title={[entry.title, coreContent?.text]
-                            .filter(Boolean)
-                            .join("\n")}
-                        >
-                          <span className="daily-review-announcement-title">
-                            {entry.title}
-                          </span>
-                          {coreContent ? (
-                            <span className="daily-review-announcement-secondary">
-                              <span className="daily-review-announcement-secondary-label">
-                                {t("pages.dailyReview.table.coreContentShort")}
-                              </span>
-                              <span className="daily-review-announcement-secondary-text">
-                                {coreContent.text}
-                              </span>
-                            </span>
-                          ) : null}
-                        </td>
-                        <td
-                          className="daily-review-announcement-summary-cell"
-                          title={[highlight?.text, followUp?.text]
-                            .filter(Boolean)
-                            .join("\n")}
-                        >
-                          {highlight ? (
-                            <HtmlImagePreview
-                              html={highlight.html}
-                              className="daily-review-cell-content daily-review-announcement-primary"
-                            />
-                          ) : (
-                            "--"
-                          )}
-                          {followUp ? (
-                            <span className="daily-review-announcement-secondary">
-                              <span className="daily-review-announcement-secondary-label">
-                                {t("pages.dailyReview.table.followUpShort")}
-                              </span>
-                              <span className="daily-review-announcement-secondary-text">
-                                {followUp.text}
-                              </span>
-                            </span>
-                          ) : null}
-                        </td>
-                        <td
-                          className="daily-review-announcement-time"
-                          title={entry.time}
-                        >
-                          {entry.time || "--"}
-                        </td>
-                        <td className="daily-review-announcement-action">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            aria-expanded={expanded}
-                            title={t(
-                              expanded
-                                ? "pages.dailyReview.collapseDetails"
-                                : "pages.dailyReview.expandDetails"
-                            )}
-                            onClick={() =>
-                              setExpandedIds((current) => {
-                                const next = new Set(current)
-                                if (next.has(entry.id)) next.delete(entry.id)
-                                else next.add(entry.id)
-                                return next
-                              })
-                            }
+                          </td>
+                          <td
+                            className="daily-review-announcement-summary-cell"
+                            title={[highlight?.text, followUp?.text]
+                              .filter(Boolean)
+                              .join("\n")}
                           >
-                            <ChevronDownIcon
-                              className={cn(
-                                "daily-review-announcement-chevron",
-                                expanded && "is-expanded"
+                            {highlight ? (
+                              <HtmlImagePreview
+                                html={highlight.html}
+                                className="daily-review-cell-content daily-review-announcement-primary"
+                              />
+                            ) : (
+                              "--"
+                            )}
+                            {followUp ? (
+                              <span className="daily-review-announcement-secondary">
+                                <span className="daily-review-announcement-secondary-label">
+                                  {t("pages.dailyReview.table.followUpShort")}
+                                </span>
+                                <span className="daily-review-announcement-secondary-text">
+                                  {followUp.text}
+                                </span>
+                              </span>
+                            ) : null}
+                          </td>
+                          <td
+                            className="daily-review-announcement-time"
+                            title={entry.time}
+                          >
+                            {entry.time || "--"}
+                          </td>
+                          <td className="daily-review-announcement-action">
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon-sm"
+                              aria-expanded={expanded}
+                              title={t(
+                                expanded
+                                  ? "pages.dailyReview.collapseDetails"
+                                  : "pages.dailyReview.expandDetails"
                               )}
-                              aria-hidden="true"
-                            />
-                          </Button>
-                        </td>
-                      </tr>
-                      {expanded ? (
-                        <tr className="daily-review-announcement-detail-row">
-                          <td colSpan={6}>
-                            <div className="daily-review-announcement-detail">
-                              {entry.fields.map((field) => (
-                                <div
-                                  key={field.label}
-                                  className={cn(
-                                    "daily-review-announcement-field",
-                                    field.wide &&
-                                      "daily-review-announcement-field-wide"
-                                  )}
-                                >
-                                  <span>{field.label}</span>
-                                  <HtmlImagePreview
-                                    html={field.html}
-                                    className="daily-review-announcement-value"
-                                  />
-                                </div>
-                              ))}
-                            </div>
+                              onClick={() =>
+                                setExpandedIds((current) => {
+                                  const next = new Set(current)
+                                  if (next.has(entry.id)) next.delete(entry.id)
+                                  else next.add(entry.id)
+                                  return next
+                                })
+                              }
+                            >
+                              <ChevronDownIcon
+                                className={cn(
+                                  "daily-review-announcement-chevron",
+                                  expanded && "is-expanded"
+                                )}
+                                aria-hidden="true"
+                              />
+                            </Button>
                           </td>
                         </tr>
-                      ) : null}
-                    </React.Fragment>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                        {expanded ? (
+                          <tr className="daily-review-announcement-detail-row">
+                            <td colSpan={6}>
+                              <div className="daily-review-announcement-detail">
+                                {entry.fields.map((field) => (
+                                  <div
+                                    key={field.label}
+                                    className={cn(
+                                      "daily-review-announcement-field",
+                                      field.wide &&
+                                        "daily-review-announcement-field-wide"
+                                    )}
+                                  >
+                                    <span>{field.label}</span>
+                                    <HtmlImagePreview
+                                      html={field.html}
+                                      className="daily-review-announcement-value"
+                                    />
+                                  </div>
+                                ))}
+                              </div>
+                            </td>
+                          </tr>
+                        ) : null}
+                      </React.Fragment>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </section>
       ))}
 

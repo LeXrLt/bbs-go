@@ -60,6 +60,19 @@ assert.match(pageSource, /function AnnouncementReviewContent/)
 assert.match(pageSource, /function FocusReviewContent/)
 assert.match(pageSource, /function TableReviewContent/)
 assert.match(pageSource, /new DOMParser\(\)/)
+assert.match(pageSource, /group\.title === "值得关注"/)
+assert.match(pageSource, /<WorthWatchingTable group=\{group\}/)
+assert.match(pageSource, /titleHtml: titleValue\.html/)
+assert.match(pageSource, /html=\{entry\.titleHtml\}/)
+
+const readingTableSource = pageSource.slice(
+  pageSource.indexOf("function WorthWatchingTable"),
+  pageSource.indexOf("function AnnouncementReviewContent")
+)
+assert.match(readingTableSource, /daily-review-worth-watching-table/)
+assert.doesNotMatch(readingTableSource, /aria-expanded|setExpandedIds|ChevronDownIcon/)
+assert.match(readingTableSource, /supplementaryFields\.map/)
+
 assert.match(pageSource, /daily-review-announcement-table/)
 assert.match(pageSource, /daily-review-announcement-main-row/)
 assert.match(pageSource, /daily-review-announcement-secondary/)
