@@ -182,6 +182,8 @@ func TestGinRouterRegistersCompatibleAPIPaths(t *testing.T) {
 		http.MethodPost + " /api/daily-review/ingest/:kind",
 		http.MethodGet + " /api/kalshi/status",
 		http.MethodPost + " /api/kalshi/ingest",
+		http.MethodGet + " /api/truth/posts",
+		http.MethodPost + " /api/truth/ingest",
 		http.MethodGet + " /api/admin/search/reindex/status",
 		http.MethodPost + " /api/admin/search/reindex",
 		http.MethodGet + " /api/admin/seo/sitemap/status",

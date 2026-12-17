@@ -33,6 +33,8 @@
 | 推送每日复盘板块 | `POST` | `/api/daily-review/ingest/{kind}` | 是，需专用权限 |
 | 查询 Kalshi 发布状态 | `GET` | `/api/kalshi/status?date=YYYY-MM-DD&slot=morning` | 是，需 Kalshi 同步权限 |
 | 推送 Kalshi 完整 Markdown | `POST` | `/api/kalshi/ingest` | 是，需 Kalshi 同步权限 |
+| [读取 Truth Social 帖子](truth-ingest.md) | `GET` | `/api/truth/posts` | 是 |
+| [推送完整 Truth Social 帖子](truth-ingest.md) | `POST` | `/api/truth/ingest` | 是，需 Truth 同步权限 |
 | 退出并注销 token | `GET` | `/api/login/signout` | 可选 |
 
 基础地址约定：

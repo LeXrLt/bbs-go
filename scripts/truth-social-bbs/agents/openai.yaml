@@ -1,0 +1,4 @@
+interface:
+  display_name: "Truth Social 同步到 BBS"
+  short_description: "采集公开帖、生成中文解读并一次性推送至 BBS，支持失败重试"
+  default_prompt: "使用 $truth-social-bbs 采集公开帖，完成中文解读并同步到已配置的 BBS，报告本轮结果和待重试数量。"

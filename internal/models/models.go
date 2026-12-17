@@ -21,6 +21,7 @@ var Models = []interface{}{
 	&ForbiddenWord{},
 	&Attachment{}, &AttachmentDownloadLog{},
 	&DailyReviewReport{}, &DailyReviewReportRevision{},
+	&TruthPost{},
 	&KalshiReport{}, &KalshiReportRevision{},
 }
 
