@@ -74,6 +74,7 @@ var (
 	PermissionForbiddenWordDelete = PermissionDefinition{Type: TypeDashboard, Code: "dashboard.forbiddenWord.delete", GroupName: GroupContent, SortNo: 630, NameEn: "Delete Forbidden Words", NameZh: "删除敏感词"}
 	PermissionDailyReviewIngest   = PermissionDefinition{Type: TypeDashboard, Code: "dashboard.dailyReview.ingest", GroupName: GroupContent, SortNo: 650, NameEn: "Ingest Daily Reviews", NameZh: "同步每日复盘"}
 	PermissionKalshiIngest        = PermissionDefinition{Type: TypeDashboard, Code: "dashboard.kalshi.ingest", GroupName: GroupContent, SortNo: 660, NameEn: "Ingest Kalshi Reports", NameZh: "同步 Kalshi 报告"}
+	PermissionTruthIngest         = PermissionDefinition{Type: TypeDashboard, Code: "dashboard.truth.ingest", GroupName: GroupContent, SortNo: 670, NameEn: "Ingest Truth Social Posts", NameZh: "同步 Truth Social 帖子"}
 
 	PermissionUserView             = PermissionDefinition{Type: TypeDashboard, Code: "dashboard.user.view", GroupName: GroupCommunity, SortNo: 700, NameEn: "View Users", NameZh: "查看用户"}
 	PermissionUserCreate           = PermissionDefinition{Type: TypeDashboard, Code: "dashboard.user.create", GroupName: GroupCommunity, SortNo: 710, NameEn: "Create Users", NameZh: "创建用户"}
@@ -147,6 +148,7 @@ var Permissions = []PermissionDefinition{
 	PermissionForbiddenWordDelete,
 	PermissionDailyReviewIngest,
 	PermissionKalshiIngest,
+	PermissionTruthIngest,
 	PermissionUserView,
 	PermissionUserCreate,
 	PermissionUserUpdate,

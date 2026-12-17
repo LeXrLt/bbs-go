@@ -259,6 +259,10 @@ func registerAPIRoutes(group *gin.RouterGroup) {
 	dailyReviewGroup.GET("/report/:kind", apiHandlers.DailyReviewReport)
 	dailyReviewGroup.POST("/ingest/:kind", apiHandlers.DailyReviewIngest)
 
+	truthGroup := group.Group("/truth")
+	truthGroup.GET("/posts", apiHandlers.TruthFeed)
+	truthGroup.POST("/ingest", apiHandlers.TruthIngest)
+
 	kalshiGroup := group.Group("/kalshi")
 	kalshiGroup.GET("/dates", apiHandlers.KalshiDates)
 	kalshiGroup.GET("/snapshots", apiHandlers.KalshiSnapshots)
