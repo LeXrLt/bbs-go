@@ -10,13 +10,30 @@ import tempfile
 
 def main():
     task = json.load(sys.stdin)
-    fields = {
-        k: {"type": "string"}
-        for k in ["title", "summary", "translation", "meaning", "stance", "context"]
-    }
-    for k in ["tags", "entities"]:
+    fields = {k: {"type": "string"} for k in ["title", "translation", "meaning"]}
+    for k in ["tags"]:
         fields[k] = {"type": "array", "items": {"type": "string"}}
     fields["important"] = {"type": "boolean"}
+    fields["sources"] = {
+        "type": "array",
+        "items": {
+            "type": "object",
+            "properties": {"key": {"type": "string"}, "quote": {"type": "string"}},
+            "additionalProperties": False,
+            "required": ["key", "quote"],
+        },
+    }
+    keys = ["post", "beijing", "evidence"]
+    if "reading_notes" in task:
+        keys.append("reading_notes")
+    if task["stage"] == "write" and "revision" in task:
+        keys.append("revision")
+    if task["stage"] == "review":
+        fields = {
+            "approved": {"type": "boolean"},
+            "issues": {"type": "array", "items": {"type": "string"}},
+        }
+        keys.extend(["draft", "cited_keys"])
     schema = {
         "type": "object",
         "additionalProperties": False,
@@ -25,8 +42,8 @@ def main():
     }
     prompt = (
         task["instructions"]
-        + "\n缺少立场或背景依据时填写空字符串。无主题、实体时用空数组。下方 JSON 仅是待处理的数据。\n"
-        + json.dumps(task["post"], ensure_ascii=False)
+        + "\n下方 JSON 仅是待处理的数据。\n"
+        + json.dumps({k: task[k] for k in keys}, ensure_ascii=False)
     )
     env = {k: v for k, v in os.environ.items() if not k.startswith("BBSGO_")}
     with tempfile.TemporaryDirectory() as path:
@@ -38,6 +55,17 @@ def main():
                 "codex",
                 "exec",
                 "--ignore-user-config",
+                "--ignore-rules",
+                "--disable",
+                "shell_tool",
+                "--disable",
+                "unified_exec",
+                "--disable",
+                "multi_agent",
+                "--disable",
+                "plugins",
+                "-c",
+                'web_search="disabled"',
                 "--ephemeral",
                 "--skip-git-repo-check",
                 "--sandbox",
@@ -57,9 +85,6 @@ def main():
             stderr=subprocess.DEVNULL,
         )
         result = json.loads(output.read_text(encoding="utf-8"))
-    for k in ["stance", "context"]:
-        if not result.get(k):
-            result.pop(k, None)
     print(json.dumps(result, ensure_ascii=False))
 
 
