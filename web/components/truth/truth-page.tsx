@@ -127,9 +127,6 @@ function FeedRow({
         <span className="tr-text">
           <span>
             <strong>{title(p)}</strong>
-            {p.analysis && (
-              <span className="tr-abstract">{p.analysis.summary}</span>
-            )}
             {!!p.analysis?.tags?.length && (
               <span className="tr-tags">
                 {p.analysis.tags.map((t) => "# " + t).join("　")}
@@ -208,7 +205,17 @@ export function TruthPage({
       (!important || p.analysis?.important) &&
       (!saved || prefs.marks.includes(p.id)) &&
       (!keyword ||
-        [p.content, p.reference_text, ...Object.values(p.analysis || {})]
+        [
+          p.content,
+          p.reference_text,
+          p.analysis?.title,
+          p.analysis?.translation,
+          p.analysis?.meaning,
+          p.analysis?.context,
+          p.analysis?.stance,
+          p.analysis?.entities,
+          p.analysis?.tags,
+        ]
           .join(" ")
           .toLowerCase()
           .includes(keyword))
@@ -283,7 +290,7 @@ export function TruthPage({
       <button className="tr-tool" onClick={() => open("brief")}>
         <FileText />
         <span>
-          每日简报<small>按天汇总重点帖及原文</small>
+          每日简报<small>按日期浏览帖子，点击阅读全文</small>
         </span>
         <ChevronRight />
       </button>
@@ -553,7 +560,7 @@ export function TruthPage({
                       await navigator.clipboard.writeText(post.url)
                       toast.success("已复制原帖链接")
                     } catch {
-                      toast.error("复制失败，请使用来源链接")
+                      toast.error("复制失败，请使用原帖按钮")
                     }
                   }}
                 >
@@ -716,7 +723,6 @@ export function TruthPage({
                         {timeOf(p)}　{p.analysis?.important ? "★ " : ""}
                         {title(p)}
                       </strong>
-                      {p.analysis && <span>{p.analysis.summary}</span>}
                     </button>
                   ))}
                 </>

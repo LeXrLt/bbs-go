@@ -18,6 +18,7 @@ from truth_fetch import (
 )
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from sources import FEEDS, enabled, FED_VERSION
+import research
 
 PROMPT = (Path(__file__).resolve().parents[1] / "references/editor.md").read_text(
     encoding="utf-8"
@@ -46,6 +47,9 @@ def features(text):
         ("memo", r"\bcrossfire hurricane\b"),
         ("nuclear", r"\bnuclear\b"),
         ("g20", r"\bg[- ]?20\b"),
+        ("election integrity", r"\belection (?:interference|fraud|integrity)\b"),
+        ("sanctions", r"\b(?:sanctions?|embargo)\b"),
+        ("immigration", r"\b(?:immigration|asylum|deportations?|border security)\b"),
         ("tariffs", r"\btariffs?\b"),
         ("ceasefire", r"\bcease[- ]?fire\b"),
     ]:
@@ -180,6 +184,7 @@ def relevance(a, b):
         "ballroom",
         "memo",
         "tariffs",
+        "election integrity",
         "ceasefire",
     }
     distinctive = a[2] & b[2]
@@ -254,6 +259,11 @@ def sanitize_reference(db, p):
 
 
 def gather(db, p):
+    def canonical(t):
+        return " ".join(
+            re.sub(r"^RT:?\s+@realDonaldTrump\s+", "", t, flags=re.I).split()
+        )
+
     if db is None:
         return []
     p = sanitize_reference(db, p)
@@ -286,9 +296,6 @@ def gather(db, p):
                 continue
             direct = url == p.get("reference_url")
             score = 1000 if direct else relevance(target, features(text))
-            canonical = lambda t: " ".join(
-                re.sub(r"^RT:?\s+@realDonaldTrump\s+", "", t, flags=re.I).split()
-            )
             repeat = canonical(text) == canonical(p["content"])
             if repeat:
                 score = max(900, score)
@@ -329,15 +336,26 @@ def gather(db, p):
         result.append(h)
         if len(result) == 3:
             break
+    # RSS entries are local snapshots. Targeted searches may be used only for
+    # the exact topics and UTC day that produced them, not as a global feed.
+    allowed = enabled()
+    external = list(research.cached(db, p))
     for (raw,) in db.execute(
-        "SELECT item FROM releases WHERE date>=? AND date<? ORDER BY date DESC,url LIMIT 300",
+        "SELECT item FROM releases WHERE feed IN ('fed','un','pbs') AND date>=? AND date<? ORDER BY date DESC,url LIMIT 300",
         (timestamp(low), timestamp(at)),
     ):
         try:
             d = json.loads(raw)
+            if d["feed"] in ("fed", "un", "pbs"):
+                external.append(d)
+        except (ValueError, KeyError, TypeError):
+            continue
+    ranked = []
+    for d in external:
+        try:
             feed = d["feed"]
             if (
-                feed not in enabled()
+                feed not in allowed
                 or (
                     feed == "fed"
                     and (
@@ -348,19 +366,38 @@ def gather(db, p):
                 or not re.fullmatch(FEEDS[feed][2], d["url"])
                 or d["origin"] != FEEDS[feed][0]
                 or (
-                    feed == "un"
+                    feed in ("un", "pbs")
                     and (not d.get("observed_at") or as_time(d["observed_at"]) >= at)
                 )
                 or (d.get("edited_seen") and as_time(d["edited_seen"]) >= at)
-                or not low <= as_time(d["date"]) < at
+                or not research.eligible(d, low, at)
             ):
                 continue
-            if relevance(target, features(d["title"] + " " + d["text"])):
-                result.append(d)
+            candidate = features(d["title"] + " " + d["text"])
+            # A shared country/leader alone is not an event. Require a topic
+            # match or a second distinct term for external background.
+            shared = (target[2] & candidate[2]) | (target[3] & candidate[3])
+            if not (target[0] & candidate[0]) and len(shared) < 2:
+                continue
+            score = relevance(target, candidate)
+            if score:
+                ranked.append((score, d))
+        except (ValueError, KeyError, TypeError, AttributeError, OverflowError):
+            continue
+    # Prefer close matches and recent reports. Don't fill the whole panel
+    # with variants of the same story from a single outlet.
+    ranked.sort(key=lambda pair: (pair[0], pair[1]["date"]), reverse=True)
+    outlets = set()
+    for distinct in (True, False):
+        for score, item in ranked:
             if len(result) >= 5:
                 break
-        except (ValueError, KeyError, TypeError):
-            continue
+            identity = canonical(item["text"])
+            if identity in seen or (distinct and item["feed"] in outlets):
+                continue
+            outlets.add(item["feed"])
+            seen.add(identity)
+            result.append(item)
     for d in result:
         # Observation time is local provenance, not part of the source's identity.
         identity = {
@@ -371,7 +408,8 @@ def gather(db, p):
         d["key"] = hashlib.sha256(
             json.dumps(identity, sort_keys=True).encode()
         ).hexdigest()[:16]
-        d["beijing"] = local(d["date"])
+        if d.get("feed") != "register":
+            d["beijing"] = local(d["date"])
         d["limited"] = len(d["text"]) >= (2500 if d.get("feed") else 4500)
     return result
 
@@ -472,8 +510,34 @@ def reading_notes(p, materials):
                 + "段请把下面几处放回原句，逐项配对动作、对象与时间。"
                 + " / ".join(spans[:5])
             )
+    if re.search(
+        r"\b(?:elections?|ballots?|investigation|intelligence|report|memo)\b",
+        text,
+        re.I,
+    ):
+        notes.append(
+            "报告是递交、公开还是完成核查？谁提出了指控，谁给出了结论？别把两者写成同一件事。"
+        )
+    if re.search(
+        r"\b(?:tariffs?|sanctions?|trade|executive orders?|imports?)\b", text, re.I
+    ):
+        notes.append(
+            "哪类商品、哪一方受影响？对照上次的范围和日期，分清宣布、刊登和实际执行。"
+        )
     if materials:
-        notes.append("逐条对照先后、说话人和原网址。把分歧、重复和新进展分开。")
+        notes.append(
+            "哪条材料能解释他现在为何重提此事？对照同一事件最近的进展和各方说法，不能凭时间相近推断动机。"
+        )
+    for feed, note in [
+        (
+            "register",
+            "美国联邦公报的 date 只有刊登日，不是生效日。不要换算为北京时间或小时差。",
+        ),
+        ("uk", "英国政府的新闻稿只代表发布方的说法，不能代替另一方确认。"),
+        ("pbs", "PBS 是媒体报道。先核对报道引述的是谁，不把报道当成正式决定。"),
+    ]:
+        if any(m.get("feed") == feed for m in materials):
+            notes.append(note)
     return notes
 
 
@@ -1436,6 +1500,8 @@ def check_relative_times(raw, zh, sent, citations):
     for clause in re.split("[。！？；\n]", zh):
 
         def on_date(m):
+            if m.get("feed") == "register":
+                return False
             days = (
                 sent.astimezone(BJ).date() - as_time(m["date"]).astimezone(BJ).date()
             ).days
@@ -1635,6 +1701,8 @@ def factual_links(post, a, citations):
         n = int(num) if num.isdigit() else han.index(num)
 
         def matches(m):
+            if m.get("feed") == "register":
+                return False
             then = as_time(m["date"])
             delta = (sent - then).total_seconds() / units[unit]
             if (
@@ -1747,9 +1815,12 @@ def verify(db, p, a):
         matched.append((q, d))
         if d.get("feed") == "fed":
             rate_checks(q, a, d["text"])
-        links.append(
-            f"{d['origin']} · {d['beijing']} 北京时间 · {d['title']}\n{d['url']}"
+        when = (
+            d["date"] + " 刊登"
+            if d.get("feed") == "register"
+            else d["beijing"] + " 北京时间"
         )
+        links.append(f"{d['origin']} · {when} · {d['title']}\n{d['url']}")
     check_claims(orig, [r["quote"] for r in refs], a)
     factual_links(p, a, matched)
     if links:

@@ -21,7 +21,7 @@ from urllib.error import HTTPError
 
 import truth_fetch
 
-import editor, sources
+import editor, research, sources
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -52,6 +52,9 @@ def initialize(db):
         CREATE INDEX IF NOT EXISTS due ON deliveries(state,retry_at);
         CREATE TABLE IF NOT EXISTS releases(url TEXT PRIMARY KEY,feed TEXT,date TEXT,item TEXT);
         CREATE TABLE IF NOT EXISTS release_history(url TEXT,observed_at TEXT,item TEXT,PRIMARY KEY(url,observed_at));
+        CREATE TABLE IF NOT EXISTS searches(feed TEXT,term TEXT,day TEXT,ts INTEGER,url TEXT NOT NULL,
+            PRIMARY KEY(feed,term,day,url));
+        CREATE INDEX IF NOT EXISTS search_url ON searches(url);
         CREATE TABLE IF NOT EXISTS refresh(feed TEXT PRIMARY KEY,ts INTEGER);
         CREATE TABLE IF NOT EXISTS attribution(id TEXT,version INTEGER,proof TEXT,PRIMARY KEY(id,version));
         CREATE TABLE IF NOT EXISTS changed(id TEXT PRIMARY KEY);
@@ -711,6 +714,7 @@ def execute(db, args):
             encode(
                 dict(
                     counts=counts,
+                    feeds=sources.enabled(),
                     retrying=retrying,
                     gaps=[list(g) for g in gaps],
                     missing=[list(m) for m in unresolved],
@@ -743,6 +747,10 @@ def execute(db, args):
             raise ValueError("expected JSON object")
         reconcile(db, data)
     errors += prepare(db)
+    if mode in ("collect", "run"):
+        research.refresh(
+            db, (json.loads(row["source"]) for row in due(db, "pending", args.limit))
+        )
     if mode == "pending":
         for row in due(db, "pending", args.limit):
             print(encode(dict(fingerprint=row["fingerprint"], **writing_task(db, row))))
@@ -897,7 +905,7 @@ def main():
     path = args.data_dir / "posts.sqlite3"
     if args.mode == "status":
         if not path.exists():
-            print(encode(dict(counts={}, retrying=0)))
+            print(encode(dict(counts={}, retrying=0, feeds=sources.enabled())))
             return 0
         with contextlib.closing(
             sqlite3.connect(path.as_uri() + "?mode=ro", uri=True)
