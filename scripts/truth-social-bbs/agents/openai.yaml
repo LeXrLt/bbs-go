@@ -1,4 +1,4 @@
 interface:
-  display_name: "Truth Social 同步到 BBS"
-  short_description: "采集公开帖、生成中文解读并一次性推送至 BBS，支持失败重试"
-  default_prompt: "使用 $truth-social-bbs 采集公开帖，完成中文解读并同步到已配置的 BBS，报告本轮结果和待重试数量。"
+  display_name: "Truth 中文编辑台"
+  short_description: "读懂 Truth 原帖，核对当时的进展与分歧，预览中文全文或排查采集和投递问题"
+  default_prompt: "请用 $truth-social-bbs 预览一条本机待写的帖子。先给标题和中文全文，紧接着放醒目的原帖链接。挑一处读者容易误会的细节解释清楚，有相关前情就列出处。用独立上下文核稿，条件不足则注明试写。不启动采集、收费服务或发布。"

@@ -20,9 +20,7 @@ sys.path.insert(0, str(SCRIPTS))
 import truth_bbs as b
 import truth_fetch as f
 
-ANALYSIS = dict(
-    title="测试标题", summary="测试摘要", translation="测试译文", meaning="测试解读"
-)
+ANALYSIS = dict(title="测试标题", translation="测试译文", meaning="测试解读")
 
 
 def post(i, content="", kind="original", **kwargs):
@@ -45,6 +43,12 @@ def xml(i, kind="original", body="", extra=""):
 
 def feed(items):
     return f'<rss xmlns:media="http://search.yahoo.com/mrss/"><channel>{items}</channel></rss>'.encode()
+
+
+def fixture_approval(db, pk, fp, draft):
+    # Stand-in for a positive independent editorial verdict during offline tests.
+    _, digest, _, _ = b.inspection(db, pk, fp, draft)
+    return b.complete(db, pk, fp, draft, dict(digest=digest, approved=True, issues=[]))
 
 
 class PipelineTests(unittest.TestCase):
@@ -100,7 +104,7 @@ class PipelineTests(unittest.TestCase):
         (r,) = b.due(self.db, "pending", 20)
         self.assertEqual(r["id"], "3")
         self.assertIsNone(r["payload"])
-        b.complete(self.db, r["id"], r["fingerprint"], ANALYSIS.copy())
+        fixture_approval(self.db, r["id"], r["fingerprint"], ANALYSIS.copy())
         self.assertEqual(len(b.due(self.db, "ready", 20)), 4)
 
     def test_stale_analysis_and_validation(self):
@@ -149,11 +153,16 @@ class PipelineTests(unittest.TestCase):
         with patch.object(
             b, "analyze", side_effect=[ValueError("offline-test"), ANALYSIS]
         ) as agent, patch.object(
+            b, "invoke", return_value={"approved": True, "issues": []}
+        ), patch.object(
             b, "deliver", side_effect=[TimeoutError(), None]
         ) as send:
             self.assertEqual(b.process(self.db, None, 20, None, "test"), 2)
             original = send.call_args_list[0].args[0]["payload"]
-            self.assertEqual(json.loads(original)["analysis"], ANALYSIS)
+            self.assertEqual(
+                json.loads(original)["analysis"],
+                dict(ANALYSIS, summary=ANALYSIS["title"]),
+            )
             self.assertEqual(b.due(self.db, None, 20), [])
             self.assertEqual(
                 dict(self.db.execute("SELECT id,state FROM deliveries")),
@@ -212,7 +221,7 @@ class PipelineTests(unittest.TestCase):
         config.chmod(0o600)
         result = subprocess.run(cmd, cwd=self.tmp, capture_output=True, check=True)
         self.assertEqual(json.loads(result.stdout)["counts"], {})
-        self.assertTrue((data / "posts.sqlite3").exists())
+        self.assertFalse((data / "posts.sqlite3").exists())
         b.load_config(config)
         self.assertNotIn("BBSGO_USER_TOKEN", os.environ)
         self.assertNotIn("TRUTH_AGENT_CMD", os.environ)
@@ -235,7 +244,7 @@ class PipelineTests(unittest.TestCase):
         with (self.tmp / ".delivery.lock").open("a") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             result = subprocess.run(
-                [sys.executable, str(SCRIPTS / "truth_bbs.py"), "status"],
+                [sys.executable, str(SCRIPTS / "truth_bbs.py"), "pending"],
                 capture_output=True,
             )
             self.assertEqual(result.returncode, 4)
@@ -251,7 +260,7 @@ assert 'read-only' in sys.argv and '--ephemeral' in sys.argv
 assert 'sample-post' in sys.stdin.read()
 assert 'translation' in json.load(open(sys.argv[sys.argv.index('--output-schema')+1]))['required']
 pathlib.Path(sys.argv[sys.argv.index('-o')+1]).write_text(json.dumps("""
-            + repr(dict(ANALYSIS, stance="", context=""))
+            + repr(ANALYSIS)
             + """))
 """
         )
@@ -302,7 +311,7 @@ pathlib.Path(sys.argv[sys.argv.index('-o')+1]).write_text(json.dumps("""
         os.environ["BBSGO_URL"] = "http://127.0.0.1:" + str(server.server_port)
         cmd = self.tmp / "agent.py"
         cmd.write_text(
-            'import json,sys\nassert json.load(sys.stdin)["post"]["id"]=="2"\nprint('
+            'import json,sys\ntask=json.load(sys.stdin)\nassert task["post"]["id"]=="2"\nprint(json.dumps(dict(approved=True,issues=[])) if task["stage"]=="review" else '
             + repr(b.encode(ANALYSIS))
             + ")"
         )
@@ -338,7 +347,9 @@ pathlib.Path(sys.argv[sys.argv.index('-o')+1]).write_text(json.dumps("""
             with patch.object(subprocess, "run", side_effect=run):
                 self.assertEqual(b.execute(db, args), 1)
             self.assertEqual(len(seen), 2)
-            self.assertEqual(seen[0][2]["analysis"], ANALYSIS)
+            self.assertEqual(
+                seen[0][2]["analysis"], dict(ANALYSIS, summary=ANALYSIS["title"])
+            )
             self.assertNotIn("analysis", seen[1][2])
             db.execute("UPDATE deliveries SET retry_at=0")
             args.mode = "push"
