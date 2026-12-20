@@ -730,14 +730,18 @@
   accent-color: var(--tr-blue);
 }
 .tr-modal select,
-.tr-modal input[type="date"] {
+.tr-date {
   border: 1px solid var(--tr-line);
   border-radius: 6px;
   padding: 7px;
   background: var(--card);
   min-width: 0;
 }
-.tr-modal input[type="date"] {
+.tr-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
   margin-left: auto;
 }
 .tr-digest {

@@ -1,5 +1,9 @@
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
+import {
+  calendarDateToLocalDate,
+  localDateToCalendarDate,
+} from "../lib/calendar/index.ts"
 import { truthContext } from "../lib/truth-context.ts"
 
 const old = "保留旧帖中的背景文字。\n第二段。"
@@ -56,12 +60,21 @@ const component = (name) =>
     "utf8"
   )
 const article = component("post")
+const page = component("truth-page")
 assert.doesNotMatch(
-  article + component("truth-page"),
+  article + page,
   /\.summary\b|\.archive_url\b|中文摘要|仅依据本帖|查看完整译文/
 )
 assert.match(
   article,
   /className="tr-translation">\{a.translation\}[\s\S]*className="tr-original" url=\{p.url\}/
 )
+
+// Browsing a month is not a date selection. Only a new day may load the feed.
+const picker = page.match(/<Calendar\s[\s\S]*?\/>/)?.[0] ?? ""
+assert.doesNotMatch(picker, /onMonthChange=|onPrevClick=|onNextClick=/)
+assert.match(picker, /onSelect=\{[\s\S]*?nav\("\/truth\?end=/)
+for (const day of ["2023-12-31", "2024-01-01", "2024-01-31", "2024-02-29"]) {
+  assert.equal(localDateToCalendarDate(calendarDateToLocalDate(day)), day)
+}
 console.log("Truth reading tests passed")

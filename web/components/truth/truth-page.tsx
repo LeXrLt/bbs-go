@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react"
 import { useNavigate, useRevalidator } from "react-router"
+import { zhCN } from "date-fns/locale"
 import {
   CalendarDays,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Clock,
@@ -25,7 +27,18 @@ import { cn } from "@/lib/utils"
 import { useCurrentUser } from "@/components/app/app-provider"
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { addCalendarDays, calendarToday } from "@/lib/calendar"
+import { Calendar } from "@/components/ui/calendar"
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover"
+import {
+  addCalendarDays,
+  calendarDateToLocalDate,
+  calendarToday,
+  localDateToCalendarDate,
+} from "@/lib/calendar"
 import type { TruthPost, PostKind } from "@/lib/api/truth"
 import {
   Profile,
@@ -227,6 +240,7 @@ export function TruthPage({
   )
   const post = posts[index]
   const endDay = end || calendarToday()
+  const selectedDay = calendarDateToLocalDate(endDay)
   const dates = Array.from({ length: 14 }, (_, i) =>
     addCalendarDays(endDay, i - 13)
   )
@@ -631,20 +645,42 @@ export function TruthPage({
           </DialogTitle>
           {panel === "rules" ? (
             <>
-              <label>
-                <CalendarDays />
-                截至日期 · 北京时间
-                <input
-                  type="date"
-                  value={endDay}
-                  onChange={(e) => {
-                    if (e.target.value) {
+              <Popover>
+                <PopoverTrigger className="tr-row text-left">
+                  <CalendarDays />
+                  截至日期 · 北京时间
+                  <span className="tr-date">
+                    {endDay}
+                    <ChevronDown />
+                  </span>
+                </PopoverTrigger>
+                <PopoverContent
+                  aria-label="选择截至日期（北京时间）"
+                  className="max-h-(--radix-popover-content-available-height) w-auto overflow-y-auto p-0"
+                  align="end"
+                  collisionPadding={8}
+                >
+                  <Calendar
+                    mode="single"
+                    required
+                    autoFocus
+                    fixedWeeks
+                    locale={zhCN}
+                    labels={{
+                      labelPrevious: () => "上个月",
+                      labelNext: () => "下个月",
+                    }}
+                    today={calendarDateToLocalDate(calendarToday())}
+                    defaultMonth={selectedDay}
+                    selected={selectedDay}
+                    onSelect={(day) => {
+                      const date = localDateToCalendarDate(day)
                       open(null)
-                      nav("/truth?end=" + e.target.value)
-                    }
-                  }}
-                />
-              </label>
+                      if (date !== endDay) nav("/truth?end=" + date)
+                    }}
+                  />
+                </PopoverContent>
+              </Popover>
               <small>
                 查看 {dates[0]} 至 {endDay} 的帖子，搜索和统计限于这 14 天。
               </small>
