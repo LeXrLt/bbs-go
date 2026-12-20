@@ -8,6 +8,7 @@ import {
   Sparkles,
 } from "lucide-react"
 import type { TruthPost } from "@/lib/api/truth"
+import { truthContext } from "@/lib/truth-context"
 import { safeHttpsUrl } from "@/lib/calendar"
 
 export const kinds = { original: "原创", quote: "引用", repost: "转发" }
@@ -127,15 +128,17 @@ function Attachment({ src, index }: { src: string; index: number }) {
   )
 }
 function Source({
+  className,
   url,
   children,
 }: {
+  className?: string
   url?: string
   children: React.ReactNode
 }) {
   const href = safeHttpsUrl(url)
   return href ? (
-    <a target="_blank" rel="noreferrer" href={href}>
+    <a className={className} target="_blank" rel="noreferrer" href={href}>
       {children}
       <ArrowUpRight />
     </a>
@@ -149,7 +152,7 @@ export function Article({
   full?: boolean
 }) {
   const a = p.analysis
-  const [translate, setTranslate] = useState(false)
+  const { background, citations } = truthContext(a?.context)
   const linked = safeHttpsUrl(
     p.content.trim().split(/\s+/).length === 1 ? p.content.trim() : ""
   )
@@ -162,29 +165,10 @@ export function Article({
           <small>北京时间</small>
         </div>
       </div>
-      {a ? (
+      {a?.translation ? (
         <>
-          <div className="tr-row">
-            <h3>中文摘要</h3>
-            {!full && a.translation && (
-              <button onClick={() => setTranslate(!translate)}>
-                {translate ? "收起译文" : "查看完整译文"} ›
-              </button>
-            )}
-          </div>
-          <p>{a.summary}</p>
-          {(translate || full) && a.translation && (
-            <>
-              <h3>中文译文</h3>
-              <p>{a.translation}</p>
-            </>
-          )}
-          {p.content && (
-            <details open={full}>
-              <summary>英文原文</summary>
-              <p lang="en">{p.content}</p>
-            </details>
-          )}
+          <h3>全文译文</h3>
+          <p className="tr-translation">{a.translation}</p>
         </>
       ) : (
         <>
@@ -193,6 +177,15 @@ export function Article({
             <p>{p.content}</p>
           )}
         </>
+      )}
+      <Source className="tr-original" url={p.url}>
+        查看 Truth Social 原帖
+      </Source>
+      {a?.translation && p.content && (
+        <details open={full}>
+          <summary>查看英文原文</summary>
+          <p lang="en">{p.content}</p>
+        </details>
       )}
       {linked && <Source url={linked}>{new URL(linked).hostname}</Source>}
       {p.media.length > 0 && (
@@ -217,7 +210,6 @@ export function Article({
               <Sparkles />
               AI 解读
             </h2>
-            <small>仅依据本帖</small>
           </div>
           {a.stance && (
             <>
@@ -225,16 +217,31 @@ export function Article({
               <p>{a.stance}</p>
             </>
           )}
-          {a.context && (
+          {background && (
             <>
-              <h3>背景</h3>
-              <p>{a.context}</p>
+              <h3>事件背景</h3>
+              <p>{background}</p>
             </>
           )}
           <div className="tr-meaning">
-            <h3>这条帖子的意义</h3>
+            <h3>这条帖子意味着什么</h3>
             <p>{a.meaning}</p>
           </div>
+          {citations.length > 0 && (
+            <div className="tr-citations">
+              <h3>相关资料</h3>
+              {citations.map(({ url, origin, date, title }) => (
+                <Source key={url} url={url}>
+                  <span>
+                    <small>
+                      {origin} · {date}
+                    </small>
+                    {title}
+                  </span>
+                </Source>
+              ))}
+            </div>
+          )}
           {!!a.entities?.length && (
             <div className="tr-entities">
               <strong>关键实体</strong>
@@ -245,11 +252,6 @@ export function Article({
           )}
         </section>
       )}
-      <div className="tr-sources">
-        <small>来源</small>
-        <Source url={p.url}>Truth Social 原帖</Source>
-        <Source url={p.archive_url}>Trump’s Truth 归档</Source>
-      </div>
     </article>
   )
 }

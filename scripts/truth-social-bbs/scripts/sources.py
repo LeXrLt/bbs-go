@@ -30,7 +30,27 @@ class Text(HTMLParser):
             self.parts.append("\n\n")
 
 
+PBS_RSS = tuple(
+    "https://www.pbs.org/newshour/feeds/rss/" + section
+    for section in ("politics", "economy", "world")
+)
+SEARCH = {"register", "uk"}
 FEEDS = {
+    "pbs": (
+        "PBS News Hour",
+        PBS_RSS[0],
+        r"https://www\.pbs\.org/newshour/[a-z-]+/[a-z0-9-]+",
+    ),
+    "register": (
+        "美国联邦公报",
+        "https://www.federalregister.gov/api/v1/documents.json",
+        r"https://www\.federalregister\.gov/documents/[0-9]{4}/[0-9]{2}/[0-9]{2}/[0-9]{4}-[0-9]+/[a-z0-9-]+",
+    ),
+    "uk": (
+        "英国政府",
+        "https://www.gov.uk/api/search.json",
+        r"https://www\.gov\.uk/government/news/[a-z0-9-]+",
+    ),
     "fed": (
         "美联储",
         "https://www.federalreserve.gov/feeds/press_monetary.xml",
@@ -57,10 +77,16 @@ class Strict(HTTPRedirectHandler):
 
 
 def read(url):
-    if url not in {f[1] for f in FEEDS.values()} and not re.fullmatch(
-        FEEDS["fed"][2], url
+    if (
+        url not in PBS_RSS
+        and url not in {v[1] for k, v in FEEDS.items() if k not in SEARCH}
+        and not re.fullmatch(FEEDS["fed"][2], url)
     ):
         raise ValueError("unapproved source")
+    return _request(url)
+
+
+def _request(url):
     cap = 1024 * 1024
     with build_opener(Strict).open(
         Request(url, headers={"Accept-Encoding": "gzip"}), timeout=6
@@ -400,8 +426,77 @@ def parse(feed, xml, reader=None):
         return
 
 
+def remember(db, d):
+    """Keep one version per URL, even across overlapping queries or feeds."""
+    feed = d["feed"]
+    old = db.execute("SELECT item FROM releases WHERE url=?", (d["url"],)).fetchone()
+    if not old:
+        old = db.execute(
+            "SELECT item FROM release_history WHERE url=? ORDER BY observed_at DESC LIMIT 1",
+            (d["url"],),
+        ).fetchone()
+        if old:
+            prior = json.loads(old[0])
+            stable = {
+                k: v
+                for k, v in prior.items()
+                if k not in ("observed_at", "edited_seen")
+            }
+            if stable == d:
+                db.execute(
+                    "INSERT OR REPLACE INTO releases VALUES(?,?,?,?)",
+                    (d["url"], feed, d["date"], old[0]),
+                )
+                return
+    if old:
+        prior = json.loads(old[0])
+        prior.pop("edited_seen", None)
+        prior.pop("observed_at", None)
+        if feed == "fed" and prior.get("extractor") == "paragraphs-v2":
+            prior.update(extractor=FED_VERSION, release_time=d["release_time"])
+            if prior == d:
+                prev_data = json.loads(old[0])
+                prev_data.update(
+                    extractor=FED_VERSION,
+                    release_time=d["release_time"],
+                )
+                db.execute(
+                    "UPDATE releases SET item=? WHERE url=?",
+                    (json.dumps(prev_data), d["url"]),
+                )
+                return
+        if prior == d:
+            return
+        d["edited_seen"] = timestamp(datetime.now(UTC))
+    d["observed_at"] = timestamp(datetime.now(UTC))
+    db.execute(
+        "INSERT OR IGNORE INTO release_history VALUES(?,?,?)",
+        (d["url"], d["observed_at"], json.dumps(d)),
+    )
+    db.execute(
+        "INSERT OR REPLACE INTO releases VALUES(?,?,?,?)",
+        (d["url"], feed, d["date"], json.dumps(d)),
+    )
+
+
+def rss_records(feed):
+    if feed != "pbs":
+        return list(parse(feed, read(FEEDS[feed][1])))
+    records = {}
+    for endpoint in PBS_RSS:
+        items = list(parse(feed, read(endpoint)))
+        if not items:
+            return []
+        for item in items:
+            if records.setdefault(item["url"], item) != item:
+                raise ValueError("inconsistent PBS item")
+    return list(records.values())
+
+
 def refresh(db):
     for feed in enabled():
+        if feed in SEARCH:
+            continue
         now = int(time.time())
         prev = db.execute("SELECT ts FROM refresh WHERE feed=?", (feed,)).fetchone()
         if (
@@ -416,8 +511,7 @@ def refresh(db):
             continue
         try:
             try:
-                response = read(FEEDS[feed][1])
-                records = list(parse(feed, response))
+                records = rss_records(feed)
             except (ET.ParseError, ValueError, UnicodeError):
                 records = []
             if not records:
@@ -437,61 +531,10 @@ def refresh(db):
                     if old_url not in active:
                         db.execute("delete from releases where url=?", (old_url,))
                 for d in records:
-                    old = db.execute(
-                        "SELECT item FROM releases WHERE url=?", (d["url"],)
-                    ).fetchone()
-                    if not old:
-                        old = db.execute(
-                            "SELECT item FROM release_history WHERE url=? ORDER BY observed_at DESC LIMIT 1",
-                            (d["url"],),
-                        ).fetchone()
-                        if old:
-                            prior = json.loads(old[0])
-                            stable = {
-                                k: v
-                                for k, v in prior.items()
-                                if k not in ("observed_at", "edited_seen")
-                            }
-                            if stable == d:
-                                db.execute(
-                                    "INSERT OR REPLACE INTO releases VALUES(?,?,?,?)",
-                                    (d["url"], feed, d["date"], old[0]),
-                                )
-                                continue
-                    if old:
-                        prior = json.loads(old[0])
-                        prior.pop("edited_seen", None)
-                        prior.pop("observed_at", None)
-                        if feed == "fed" and prior.get("extractor") == "paragraphs-v2":
-                            prior.update(
-                                extractor=FED_VERSION, release_time=d["release_time"]
-                            )
-                            if prior == d:
-                                prev_data = json.loads(old[0])
-                                prev_data.update(
-                                    extractor=FED_VERSION,
-                                    release_time=d["release_time"],
-                                )
-                                db.execute(
-                                    "UPDATE releases SET item=? WHERE url=?",
-                                    (json.dumps(prev_data), d["url"]),
-                                )
-                                continue
-                        if prior == d:
-                            continue
-                        d["edited_seen"] = timestamp(datetime.now(UTC))
-                    d["observed_at"] = timestamp(datetime.now(UTC))
-                    db.execute(
-                        "INSERT OR IGNORE INTO release_history VALUES(?,?,?)",
-                        (d["url"], d["observed_at"], json.dumps(d)),
-                    )
-                    db.execute(
-                        "INSERT OR REPLACE INTO releases VALUES(?,?,?,?)",
-                        (d["url"], feed, d["date"], json.dumps(d)),
-                    )
+                    remember(db, d)
                 db.execute(
-                    "DELETE FROM releases WHERE date<?",
-                    (timestamp(datetime.now(UTC) - timedelta(days=60)),),
+                    "DELETE FROM releases WHERE feed=? AND date<?",
+                    (feed, timestamp(datetime.now(UTC) - timedelta(days=60))),
                 )
                 db.execute(
                     "DELETE FROM release_history WHERE observed_at<?",

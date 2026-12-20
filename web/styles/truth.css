@@ -74,7 +74,6 @@
 .tr-text,
 .tr-toolbar,
 .tr-article h2,
-.tr-sources,
 .tr-article a,
 .tr-entities,
 .tr-nav,
@@ -454,17 +453,12 @@
   line-height: 1.5;
   font-weight: 650;
 }
-.tr-abstract,
 .tr-tags {
   margin-top: 5px;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
   overflow: hidden;
   line-height: 1.7;
-  color: color-mix(in srgb, var(--tr-ink), var(--tr-muted) 42%);
-}
-.tr-tags {
   color: var(--tr-blue);
   font-size: 12px;
   -webkit-line-clamp: 1;
@@ -557,19 +551,54 @@
   margin: 6px 0 10px;
   color: color-mix(in srgb, var(--tr-ink), var(--tr-muted) 32%);
 }
-.tr-article a,
-.tr-article button {
+.tr-article a {
   color: var(--tr-blue);
   font-size: 12px;
   gap: 3px;
+}
+.tr-article .tr-translation {
+  color: var(--tr-ink);
+  font-size: 1.06em;
+  line-height: 1.85;
+  white-space: pre-wrap;
+}
+.tr-article .tr-original {
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  margin: 16px 0 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: #2056e7;
+  color: white;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tr-article .tr-original:is(:hover, :focus-visible) {
+  background: #1744b8;
+}
+.tr-citations a {
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  line-height: 1.55;
+  font-size: 13px;
+}
+.tr-citations a + a {
+  border-top: 1px solid var(--tr-line);
+}
+.tr-citations small {
+  margin-bottom: 3px;
+}
+.tr-citations a:hover {
+  text-decoration: underline;
 }
 .tr-article summary {
   cursor: pointer;
   color: var(--tr-muted);
   font-size: 13px;
 }
-.tr-article section,
-.tr-sources {
+.tr-article section {
   border-top: 1px solid var(--tr-line);
   margin-top: 19px;
   padding-top: 18px;
@@ -607,12 +636,9 @@
 .tr-reference p {
   margin-bottom: 0;
 }
-.tr-entities,
-.tr-sources {
+.tr-entities {
   flex-wrap: wrap;
   gap: 10px 15px;
-}
-.tr-entities {
   margin: 23px 0;
   font-size: 13px;
 }
@@ -718,11 +744,6 @@
   text-align: left;
   border-top: 1px solid var(--tr-line);
   padding-top: 12px;
-}
-.tr-digest span {
-  display: block;
-  color: var(--tr-muted);
-  margin-top: 4px;
 }
 @media (max-width: 1140px) {
   .tr-board {
@@ -855,9 +876,6 @@
   }
   .tr-timestamp {
     font-size: 11px;
-  }
-  .tr-sources {
-    gap: 9px;
   }
   .tr-nav button {
     gap: 4px;
