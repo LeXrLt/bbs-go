@@ -2,6 +2,7 @@ import assert from "node:assert/strict"
 
 import {
   dailyReportSearchParams,
+  filterDailyReportAuthors,
   findDailyReportCategory,
   parseDailyReportFilters,
 } from "../lib/daily-reports.ts"
@@ -17,6 +18,19 @@ assert.deepEqual(
 )
 assert.equal(findDailyReportCategory([{ id: 5, name: "Other" }]), null)
 assert.equal(findDailyReportCategory([]), null)
+
+const authors = [
+  { id: "101", nickname: "张三", username: "ZhangSan" },
+  { id: "102", username: "lisi" },
+  { id: "103" },
+]
+assert.deepEqual(filterDailyReportAuthors(authors, "  "), authors)
+assert.deepEqual(filterDailyReportAuthors(authors, "张"), [authors[0]])
+assert.deepEqual(filterDailyReportAuthors(authors, " zHang "), [authors[0]])
+assert.deepEqual(filterDailyReportAuthors(authors, "LISI"), [authors[1]])
+assert.deepEqual(filterDailyReportAuthors(authors, "103"), [authors[2]])
+assert.deepEqual(filterDailyReportAuthors(authors, "unknown"), [])
+
 assert.deepEqual(parseDailyReportFilters(new URLSearchParams()), {
   userIds: [],
   sort: "latestEdit",
@@ -54,4 +68,4 @@ const cleared = dailyReportSearchParams(selected, {
 })
 assert.equal(cleared.has("userIds"), false)
 assert.equal(cleared.get("sort"), "latestReply")
-console.log("Daily reports category and filter URL tests passed")
+console.log("Daily reports category, author search and filter URL tests passed")

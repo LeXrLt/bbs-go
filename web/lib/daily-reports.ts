@@ -1,4 +1,4 @@
-import type { Category } from "./api/types"
+import type { Category, UserSummary } from "./api/types"
 
 export const DAILY_REPORT_CATEGORY_NAME = "\u65e5\u62a5"
 
@@ -14,6 +14,19 @@ export function findDailyReportCategory(
     if (child) return child
   }
   return null
+}
+
+export function filterDailyReportAuthors(
+  authors: UserSummary[],
+  search: string
+) {
+  const query = search.trim().toLocaleLowerCase()
+  if (!query) return authors
+  return authors.filter((user) =>
+    `${user.nickname || ""} ${user.username || ""} ${user.id}`
+      .toLocaleLowerCase()
+      .includes(query)
+  )
 }
 
 export function parseDailyReportFilters(searchParams: URLSearchParams) {

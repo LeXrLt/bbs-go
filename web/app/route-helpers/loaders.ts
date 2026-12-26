@@ -179,15 +179,16 @@ export async function loadDailyReportRouteData(
       topics: { results: [], cursor: "", hasMore: false },
     }
   }
-  const [topics, authors] = await Promise.all([
+  const [topics, authors, categories] = await Promise.all([
     loadTopics({ request, categoryId: category.id, ...filters }),
     apiFetch<UserSummary[]>("/api/topic/authors", {
       request,
       signal: request?.signal,
       params: { categoryId: category.id },
     }),
+    loadCategories(request),
   ])
-  return { category, categories: [], topics, authors, filters }
+  return { category, categories, topics, authors, filters }
 }
 
 export async function loadCategoryRouteData({
