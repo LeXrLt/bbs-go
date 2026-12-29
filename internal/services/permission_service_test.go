@@ -108,6 +108,23 @@ func TestPermissionService_UserPermissionCodesExcludeDisabledPermission(t *testi
 	}
 }
 
+func TestToolModerationRequiresAnEnabledGrantAndDeduplicatesRoles(t *testing.T) {
+	setupPermissionServiceTestDB(t)
+	user := mustCreateUser(t, dates.NowTimestamp())
+	manage := mustCreatePermission(t, permissions.PermissionToolManage.Code, constants.StatusOk)
+	for _, name := range []string{"team", "moderators"} {
+		role := mustCreateRole(t, name, constants.StatusOk)
+		mustAssignRole(t, user, role)
+		mustGrantPermission(t, role, manage)
+	}
+	disabled := mustCreateRole(t, "disabled", constants.StatusDeleted)
+	mustAssignRole(t, user, disabled)
+	mustGrantPermission(t, disabled, mustCreatePermission(t, permissions.PermissionDashboardView.Code, constants.StatusOk))
+	if codes := PermissionService.GetUserPermissionCodes(user); len(codes) != 1 || codes[0] != manage.Code {
+		t.Fatalf("unexpected tool moderator permissions: %v", codes)
+	}
+}
+
 func TestPermissionService_HasPermissionAllowsOwner(t *testing.T) {
 	setupPermissionServiceTestDB(t)
 	user := &models.User{Roles: constants.RoleOwner}

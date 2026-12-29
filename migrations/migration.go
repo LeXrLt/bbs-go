@@ -125,4 +125,5 @@ func init() {
 	register(24, "add Kalshi reports and site navigation", migrate_add_kalshi_reports)
 	register(25, "separate Kalshi morning and evening reports", migrate_kalshi_run_slots)
 	register(26, "add Truth Social posts and navigation", migrate_add_truth_posts)
+	register(27, "create member tool links", migrate_add_tool_links)
 }

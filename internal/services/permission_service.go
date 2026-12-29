@@ -128,13 +128,14 @@ func (s *permissionService) GetUserPermissionCodes(user *models.User) []string {
 	var codes []string
 	err := sqls.DB().
 		Model(&models.Permission{}).
-		Distinct("t_permission.code").
 		Joins("join t_role_permission on t_role_permission.permission_id = t_permission.id").
 		Joins("join t_user_role on t_user_role.role_id = t_role_permission.role_id").
 		Joins("join t_role on t_role.id = t_user_role.role_id").
 		Where("t_user_role.user_id = ?", user.Id).
 		Where("t_role.status = ?", constants.StatusOk).
 		Where("t_permission.status = ?", constants.StatusOk).
+		// Deduplicate grants across roles without ordering a DISTINCT code by unselected columns on PostgreSQL.
+		Group("t_permission.code, t_permission.sort_no, t_permission.id").
 		Order("t_permission.sort_no asc, t_permission.id desc").
 		Pluck("t_permission.code", &codes).Error
 	if err != nil {

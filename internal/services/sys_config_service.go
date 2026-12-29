@@ -140,7 +140,7 @@ func (s *sysConfigService) setSingle(db *gorm.DB, key, value, name, description 
 	}
 	if key == constants.SysConfigSiteLogoLink {
 		value = strings.TrimSpace(value)
-		if !validSiteLogoLink(value) {
+		if value != "" && !validSiteDestination(value) {
 			return errors.New(locales.Get("settings.invalid_site_logo_link"))
 		}
 	}
@@ -499,11 +499,9 @@ func (s *sysConfigService) GetBaseURL() string {
 	return baseURL
 }
 
-func validSiteLogoLink(link string) bool {
-	if link == "" {
-		return true
-	}
-	if strings.Contains(link, `\`) || strings.IndexFunc(link, unicode.IsSpace) >= 0 {
+// Shared by optional site logo links and required member tool links.
+func validSiteDestination(link string) bool {
+	if link == "" || strings.Contains(link, `\`) || strings.IndexFunc(link, unicode.IsSpace) >= 0 || strings.IndexFunc(link, unicode.IsControl) >= 0 {
 		return false
 	}
 	u, err := url.Parse(link)
