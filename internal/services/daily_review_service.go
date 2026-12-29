@@ -48,9 +48,10 @@ type DailyReviewType struct {
 }
 
 type DailyReviewMetric struct {
-	Label  string `json:"label"`
-	Value  string `json:"value"`
-	Period string `json:"period,omitempty"`
+	Label         string `json:"label"`
+	Value         string `json:"value"`
+	Period        string `json:"period,omitempty"`
+	PendingPeriod string `json:"pending_period,omitempty"`
 }
 
 type DailyReviewSummary struct {
@@ -310,7 +311,10 @@ func applyProsusPeriods(metrics []DailyReviewMetric, content string, reportDate 
 		}
 	}
 	buyback := &metrics[0]
-	buyback.Label = "最近一期回购（USD）"
+	pending := buyback.Value == "待披露" || buyback.Value == "待更新"
+	if pending {
+		buyback.PendingPeriod = prosusPendingPeriod(reportDate)
+	}
 	release := prosusRelease.FindStringSubmatch(content)
 	if release == nil {
 		return
@@ -321,11 +325,11 @@ func applyProsusPeriods(metrics []DailyReviewMetric, content string, reportDate 
 	if startErr != nil || endErr != nil || pubErr != nil || start.After(end) || release[3] > release[4] || release[4] > cutoff {
 		return
 	}
-	pending := buyback.Value == "待披露" || buyback.Value == "待更新"
 	if pending {
 		if release[1] != "最近已披露（非上周）" || release[5] == "" {
 			return
 		}
+		buyback.Label = "最近已披露回购（USD）"
 		buyback.Value = release[5]
 	} else if release[1] != "**PRX 回购**" {
 		return

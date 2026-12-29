@@ -280,7 +280,10 @@ func TestProsusReadsLatestDisclosedWeekFromExistingSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantBuyback := DailyReviewMetric{Label: "最近一期回购（USD）", Value: "$170,556,132.00", Period: "12月14日 至 12月18日"}
+	wantBuyback := DailyReviewMetric{
+		Label: "最近已披露回购（USD）", Value: "$170,556,132.00",
+		Period: "12月14日 至 12月18日", PendingPeriod: "12月21日–24日",
+	}
 	wantNAV := DailyReviewMetric{Label: "NAV Discount", Value: "39.77%", Period: "12月28日"}
 	for _, metrics := range [][]DailyReviewMetric{
 		DailyReviewSummaryForReport(report).Metrics,
@@ -313,7 +316,33 @@ func TestProsusPeriodsRequireAnEligibleDisclosure(t *testing.T) {
 			if metrics[0].Value != tc.want || metrics[0].Period != tc.period || metrics[1].Period != "" {
 				t.Fatalf("unexpected metrics: %#v", metrics)
 			}
+			wantLabel, wantPending := "上周回购（USD）", ""
+			if tc.value == "待披露" || tc.value == "待更新" {
+				wantPending = "2026年12月28日–31日"
+				if tc.period != "" {
+					wantLabel = "最近已披露回购（USD）"
+				}
+			}
+			if metrics[0].Label != wantLabel || metrics[0].PendingPeriod != wantPending {
+				t.Fatalf("incorrect buyback label or pending week: %#v", metrics[0])
+			}
 		})
+	}
+}
+
+func TestProsusPendingPeriodUsesTrackerTradingDays(t *testing.T) {
+	for _, tc := range []struct{ report, want string }{
+		{"2026-06-08", "6月1日–5日"},
+		{"2026-07-06", "6月29日–7月3日"},
+		{"2026-04-12", "3月30日–4月2日"}, // Sunday review, Good Friday closure
+		{"2026-04-13", "4月7日–10日"},   // Easter Monday closure
+		{"2026-05-04", "4月27日–30日"},
+		{"2026-12-28", "12月21日–24日"},
+		{"2026-01-05", "2025年12月29日–2026年1月2日"},
+	} {
+		if got := prosusPendingPeriod(mustDailyReviewDate(t, tc.report)); got != tc.want {
+			t.Errorf("%s: pending period %q, want %q", tc.report, got, tc.want)
+		}
 	}
 }
 

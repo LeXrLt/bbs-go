@@ -195,12 +195,26 @@ function prepareProsusBody(body: HTMLElement, buyback: DailyReviewMetric) {
 
   for (const paragraph of body.querySelectorAll(":scope > p")) {
     const text = paragraph.textContent?.trim() || ""
-    if (/^PRX 回购：.*的回购公告待(披露|更新)。/.test(text)) {
+    const link = paragraph.querySelector("a")
+    const pending = text.match(
+      /^PRX 回购：.*的回购公告(待披露|待更新)。\s*(?:查看公告)?$/
+    )
+    if (pending) {
       paragraph.classList.add("daily-review-prosus-notice")
+      if (buyback.pending_period) {
+        const title = body.ownerDocument.createElement("strong")
+        title.textContent = `上周回购公告${pending[1]}`
+        const detail = buyback.period ? "，当前展示最近已披露数据" : ""
+        paragraph.replaceChildren(
+          title,
+          `（${buyback.pending_period}）${detail}。`
+        )
+        if (link) paragraph.append(link)
+      }
+      continue
     }
 
     // Keep the original sanitized link, but don't repeat the prior week's amount.
-    const link = paragraph.querySelector("a")
     if (
       buyback.period &&
       link &&

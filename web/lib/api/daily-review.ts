@@ -17,6 +17,7 @@ export interface DailyReviewMetric {
   label: string
   value: string
   period?: string
+  pending_period?: string
 }
 
 export interface DailyReviewSection {
