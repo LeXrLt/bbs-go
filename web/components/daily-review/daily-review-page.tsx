@@ -33,6 +33,7 @@ import {
   type DailyReviewDashboard,
   type DailyReviewDates,
   type DailyReviewKind,
+  type DailyReviewMetric,
   type DailyReviewReport,
   type DailyReviewSection,
 } from "@/lib/api/daily-review"
@@ -180,22 +181,56 @@ function parseFocusHtml(html: string): ParsedFocusReview | null {
   return { introHtml: introNodes.join(""), entries }
 }
 
-function prepareTableHtml(html: string, hasProsusMetrics: boolean) {
+function prepareProsusBody(body: HTMLElement, buyback: DailyReviewMetric) {
+  const heading = body.querySelector("h2")
+  const table = heading?.nextElementSibling
+  if (
+    heading?.textContent?.trim() !== "核心指标" ||
+    table?.tagName !== "TABLE"
+  ) {
+    return
+  }
+  heading.remove()
+  table.remove()
+
+  for (const paragraph of body.querySelectorAll(":scope > p")) {
+    const text = paragraph.textContent?.trim() || ""
+    const link = paragraph.querySelector("a")
+    const pending = text.match(
+      /^PRX 回购：.*的回购公告(待披露|待更新)。\s*(?:查看公告)?$/
+    )
+    if (pending) {
+      paragraph.classList.add("daily-review-prosus-notice")
+      if (buyback.pending_period) {
+        const title = body.ownerDocument.createElement("strong")
+        title.textContent = `上周回购公告${pending[1]}`
+        const detail = buyback.period ? "，当前展示最近已披露数据" : ""
+        paragraph.replaceChildren(
+          title,
+          `（${buyback.pending_period}）${detail}。`
+        )
+        if (link) paragraph.append(link)
+      }
+      continue
+    }
+
+    // Keep the original sanitized link, but don't repeat the prior week's amount.
+    if (
+      buyback.period &&
+      link &&
+      text.startsWith("最近已披露（非上周）：") &&
+      text.endsWith(`回购金额（USD）${buyback.value}。`)
+    ) {
+      paragraph.replaceChildren("回购来源：", link)
+    }
+  }
+}
+
+function prepareTableHtml(html: string, prosusBuyback?: DailyReviewMetric) {
   if (typeof DOMParser === "undefined") return null
 
   const document = new DOMParser().parseFromString(html, "text/html")
-  if (hasProsusMetrics) {
-    // The two values are already displayed in the section's summary cards.
-    const heading = document.body.querySelector("h2")
-    const table = heading?.nextElementSibling
-    if (
-      heading?.textContent?.trim() === "核心指标" &&
-      table?.tagName === "TABLE"
-    ) {
-      heading.remove()
-      table.remove()
-    }
-  }
+  if (prosusBuyback) prepareProsusBody(document.body, prosusBuyback)
   for (const table of Array.from(document.body.querySelectorAll("table"))) {
     table.classList.add("daily-review-data-table")
     const wrapper = document.createElement("div")
@@ -299,17 +334,17 @@ function parseAnnouncementHtml(html: string): ParsedAnnouncements | null {
 function TableReviewContent({
   html,
   kind,
-  hasProsusMetrics,
+  prosusBuyback,
 }: {
   html: string
   kind: Exclude<DailyReviewKind, "focus" | "announcements">
-  hasProsusMetrics: boolean
+  prosusBuyback?: DailyReviewMetric
 }) {
   const [preparedHtml, setPreparedHtml] = React.useState<string>()
 
   React.useEffect(() => {
-    setPreparedHtml(prepareTableHtml(html, hasProsusMetrics) || html)
-  }, [html, hasProsusMetrics])
+    setPreparedHtml(prepareTableHtml(html, prosusBuyback) || html)
+  }, [html, prosusBuyback])
 
   return (
     <HtmlImagePreview
@@ -902,6 +937,7 @@ function DailyReviewSectionPanel({
             >
               <span>{metric.label}</span>
               <strong>{metric.value}</strong>
+              {metric.period ? <small>{metric.period}</small> : null}
             </div>
           ))}
         </div>
@@ -926,8 +962,10 @@ function DailyReviewSectionPanel({
               <TableReviewContent
                 html={report.content_html}
                 kind={section.kind}
-                hasProsusMetrics={
+                prosusBuyback={
                   section.kind === "prosus" && report.metrics?.length === 2
+                    ? report.metrics[0]
+                    : undefined
                 }
               />
             )}

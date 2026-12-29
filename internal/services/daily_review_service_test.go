@@ -252,6 +252,100 @@ func TestProsusSummaryKeepsPendingValuesAndIgnoresOtherTables(t *testing.T) {
 	}
 }
 
+func TestProsusReadsLatestDisclosedWeekFromExistingSnapshot(t *testing.T) {
+	setupDailyReviewServiceTestDB(t)
+	day := mustDailyReviewDate(t, "2026-12-28")
+	content := `# Prosus 跟踪 · 2026-12-28
+
+## 核心指标
+
+| 指标 | 数值 |
+| --- | --- |
+| 上周回购（USD） | 待披露 |
+| NAV Discount | 39.77% |
+
+**PRX 回购**：2026-12-21 至 2026-12-27 的回购公告待披露。[查看公告](https://www.prosus.com/news-insights)
+
+最近已披露（非上周）：2026-12-14 至 2026-12-18，[2026-12-22 公告](https://www.prosus.com/news-insights/2026/update-on-repurchase-programme-22-12-2026)，回购金额（USD）$170,556,132.00。
+
+**折价率**：2026-12-28，[每股 NAV](https://www.prosus.com/) €56.80，[PRX 收盘价](https://live.euronext.com/) €34.21。`
+	if _, err := DailyReviewService.Save(day, "prosus", content); err != nil {
+		t.Fatal(err)
+	}
+	report, err := DailyReviewService.Get(day, "prosus")
+	if err != nil || report == nil {
+		t.Fatalf("load snapshot: %v", err)
+	}
+	dashboard, err := DailyReviewService.Dashboard(day)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantBuyback := DailyReviewMetric{
+		Label: "最近已披露回购（USD）", Value: "$170,556,132.00",
+		Period: "12月14日 至 12月18日", PendingPeriod: "12月21日–24日",
+	}
+	wantNAV := DailyReviewMetric{Label: "NAV Discount", Value: "39.77%", Period: "12月28日"}
+	for _, metrics := range [][]DailyReviewMetric{
+		DailyReviewSummaryForReport(report).Metrics,
+		dashboard.Sections[len(dashboard.Sections)-1].Metrics,
+	} {
+		if len(metrics) != 2 || metrics[0] != wantBuyback || metrics[1] != wantNAV {
+			t.Fatalf("wrong disclosure period or NAV date: %#v", metrics)
+		}
+	}
+	if report.Markdown != content+"\n" || !strings.Contains(report.SummaryJson, "待披露") {
+		t.Fatal("displaying an older disclosure must not rewrite the original snapshot")
+	}
+}
+
+func TestProsusPeriodsRequireAnEligibleDisclosure(t *testing.T) {
+	day := mustDailyReviewDate(t, "2027-01-05")
+	const current = "**PRX 回购**：2026-12-28 至 2026-12-31，[2027-01-05 公告](https://example.org/notice)。"
+	const prior = "最近已披露（非上周）：2026-12-21 至 2026-12-24，[2026-12-29 公告](https://example.org/notice)，回购金额（USD）$1,200.00。"
+	for _, tc := range []struct{ name, value, body, want, period string }{
+		{"disclosed", "$2,000.00", current, "$2,000.00", "2026年12月28日 至 2026年12月31日"},
+		{"unverified USD", "待核实", current, "待核实", "2026年12月28日 至 2026年12月31日"},
+		{"pending refresh", "待更新", prior, "$1,200.00", "2026年12月21日 至 2026年12月24日"},
+		{"no release", "待披露", "**PRX 回购**：2026-12-28 至 2027-01-03 的回购公告待披露。", "待披露", ""},
+		{"future release", "待披露", strings.Replace(prior, "2026-12-29", "2027-01-06", 1), "待披露", ""},
+		{"invalid period", "待披露", strings.Replace(prior, "2026-12-21", "2026-12-25", 1), "待披露", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			metrics := []DailyReviewMetric{{Label: "上周回购（USD）", Value: tc.value}, {Label: "NAV Discount", Value: "待配对"}}
+			applyProsusPeriods(metrics, tc.body+"\n\n**折价率**：暂无同日数据。", day)
+			if metrics[0].Value != tc.want || metrics[0].Period != tc.period || metrics[1].Period != "" {
+				t.Fatalf("unexpected metrics: %#v", metrics)
+			}
+			wantLabel, wantPending := "上周回购（USD）", ""
+			if tc.value == "待披露" || tc.value == "待更新" {
+				wantPending = "2026年12月28日–31日"
+				if tc.period != "" {
+					wantLabel = "最近已披露回购（USD）"
+				}
+			}
+			if metrics[0].Label != wantLabel || metrics[0].PendingPeriod != wantPending {
+				t.Fatalf("incorrect buyback label or pending week: %#v", metrics[0])
+			}
+		})
+	}
+}
+
+func TestProsusPendingPeriodUsesTrackerTradingDays(t *testing.T) {
+	for _, tc := range []struct{ report, want string }{
+		{"2026-06-08", "6月1日–5日"},
+		{"2026-07-06", "6月29日–7月3日"},
+		{"2026-04-12", "3月30日–4月2日"}, // Sunday review, Good Friday closure
+		{"2026-04-13", "4月7日–10日"},   // Easter Monday closure
+		{"2026-05-04", "4月27日–30日"},
+		{"2026-12-28", "12月21日–24日"},
+		{"2026-01-05", "2025年12月29日–2026年1月2日"},
+	} {
+		if got := prosusPendingPeriod(mustDailyReviewDate(t, tc.report)); got != tc.want {
+			t.Errorf("%s: pending period %q, want %q", tc.report, got, tc.want)
+		}
+	}
+}
+
 func setupDailyReviewServiceTestDB(t *testing.T) *gorm.DB {
 	t.Helper()
 	dsn := fmt.Sprintf("file:daily_review_service_%d?mode=memory&cache=shared&_fk=1", time.Now().UnixNano())

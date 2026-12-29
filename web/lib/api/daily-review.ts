@@ -16,6 +16,8 @@ export type DailyReviewStatus = "ready" | "no_items" | "pending"
 export interface DailyReviewMetric {
   label: string
   value: string
+  period?: string
+  pending_period?: string
 }
 
 export interface DailyReviewSection {
