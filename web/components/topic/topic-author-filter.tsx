@@ -1,7 +1,10 @@
 import * as React from "react"
 import { ChevronDown, Search } from "lucide-react"
 
+import { useCurrentUser } from "@/components/app/app-provider"
 import { UserAvatar } from "@/components/common/avatar"
+import { useRoleNewTopicNotices } from "@/components/topic/new-topic-notice"
+import { TopicFeedControls } from "@/components/topic/topic-feed-tabs"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
@@ -11,8 +14,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover"
 import type { UserSummary } from "@/lib/api/types"
-import { filterDailyReportAuthors } from "@/lib/daily-reports"
 import { useI18n } from "@/lib/i18n/provider"
+import { filterTopicAuthors } from "@/lib/topic-list-filters"
+import type { TopicRoleName } from "@/lib/topic-role-filter"
 
 type AuthorFilterProps = {
   authors: UserSummary[]
@@ -24,12 +28,19 @@ function authorName(user: UserSummary) {
   return user.nickname || user.username || String(user.id)
 }
 
-export function DailyReportAuthorFilter({
+export function TopicAuthorFilter({
   authors,
   userIds,
   onApply,
-}: AuthorFilterProps) {
+  feedRole,
+}: AuthorFilterProps & { feedRole?: TopicRoleName | "" }) {
   const { t } = useI18n()
+  const user = useCurrentUser()
+  const isFeed = feedRole !== undefined
+  const roleNotices = useRoleNewTopicNotices(isFeed ? user?.id : undefined)
+  const hasNotices = Object.values(roleNotices.counts).some(
+    (count) => count > 0
+  )
   const [open, setOpen] = React.useState(false)
   const selected =
     userIds.length === 1 &&
@@ -38,7 +49,9 @@ export function DailyReportAuthorFilter({
     ? authorName(selected)
     : userIds.length
       ? t("pages.dailyReports.selectedUsers", { count: userIds.length })
-      : t("pages.dailyReports.allUsers")
+      : feedRole === "agent"
+        ? t("pages.topics.filterAgent")
+        : t("pages.dailyReports.allUsers")
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -47,7 +60,7 @@ export function DailyReportAuthorFilter({
           type="button"
           variant="outline"
           size="sm"
-          className="max-w-48 min-w-0 shrink rounded-md font-normal shadow-none"
+          className="relative max-w-48 min-w-0 shrink rounded-md font-normal shadow-none"
           title={label}
         >
           <span className="sr-only">{t("pages.dailyReports.users")}: </span>
@@ -56,6 +69,12 @@ export function DailyReportAuthorFilter({
             aria-hidden="true"
             className="size-4 text-muted-foreground"
           />
+          {hasNotices ? (
+            <span
+              className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-sky-500"
+              aria-hidden="true"
+            />
+          ) : null}
         </Button>
       </PopoverTrigger>
       <PopoverContent
@@ -64,6 +83,15 @@ export function DailyReportAuthorFilter({
         aria-label={t("pages.dailyReports.users")}
         className="max-h-[var(--radix-popover-content-available-height)] max-w-[calc(100vw-24px)] gap-0 p-0"
       >
+        {isFeed ? (
+          <div className="flex shrink-0 flex-col gap-2 border-b p-3 [&_a]:flex-1 [&_a]:justify-center">
+            <TopicFeedControls
+              currentCategoryId={0}
+              roleNotices={roleNotices}
+              onNavigate={() => setOpen(false)}
+            />
+          </div>
+        ) : null}
         <AuthorPicker
           authors={authors}
           userIds={userIds}
@@ -82,7 +110,7 @@ function AuthorPicker({ authors, userIds, onApply }: AuthorFilterProps) {
   const { t } = useI18n()
   const [search, setSearch] = React.useState("")
   const [draft, setDraft] = React.useState(userIds)
-  const matches = filterDailyReportAuthors(authors, search)
+  const matches = filterTopicAuthors(authors, search)
 
   return (
     <>
@@ -106,11 +134,11 @@ function AuthorPicker({ authors, userIds, onApply }: AuthorFilterProps) {
           return (
             <label
               key={id}
-              htmlFor={`daily-author-${id}`}
+              htmlFor={`topic-author-${id}`}
               className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 hover:bg-muted/60 has-[[data-state=checked]]:bg-accent"
             >
               <Checkbox
-                id={`daily-author-${id}`}
+                id={`topic-author-${id}`}
                 checked={checked}
                 disabled={!checked && draft.length >= 100}
                 onCheckedChange={(value) =>

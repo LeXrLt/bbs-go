@@ -48,13 +48,21 @@ func TopicAuthors(ctx *gin.Context) {
 		ginx.WriteJSON(ctx, err)
 		return
 	}
-	categoryId := params.FormValueInt64Default(ctx, "categoryId", 0)
-	category := services.CategoryService.Get(categoryId)
-	if categoryId <= 0 || category == nil || category.Status != constants.StatusOk {
+	// Only an explicit categoryId=0 requests authors across categories.
+	categoryId := params.FormValueInt64Default(ctx, "categoryId", -1)
+	if categoryId < 0 {
 		ginx.WriteJSON(ctx, ginx.ErrorMessage(locales.Get("common.not_found")))
 		return
 	}
-	users, err := services.TopicService.GetCategoryAuthors(categoryId)
+	if categoryId > 0 {
+		category := services.CategoryService.Get(categoryId)
+		if category == nil || category.Status != constants.StatusOk {
+			ginx.WriteJSON(ctx, ginx.ErrorMessage(locales.Get("common.not_found")))
+			return
+		}
+	}
+	roleName := services.NormalizeTopicRoleName(params.FormValue(ctx, "roleName"))
+	users, err := services.TopicService.GetCategoryAuthors(categoryId, roleName)
 	if err != nil {
 		ginx.WriteJSON(ctx, err)
 		return
