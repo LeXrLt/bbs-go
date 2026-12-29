@@ -89,6 +89,7 @@ var dailyReviewTypes = []DailyReviewType{
 	{Kind: "movers", Label: "涨跌幅", Icon: "chart-no-axes-combined"},
 	{Kind: "buybacks", Label: "回购", Icon: "rotate-ccw"},
 	{Kind: "shorts", Label: "做空", Icon: "activity"},
+	{Kind: "prosus", Label: "Prosus 跟踪", Icon: "chart-pie"},
 }
 
 var focusCompanyPattern = regexp.MustCompile(`(?m)^【[^】]+】\s*$`)
@@ -385,6 +386,17 @@ func buildDailyReviewSummary(kind, content string) DailyReviewSummary {
 			}
 		}
 		summary.Metrics = append(summary.Metrics, DailyReviewMetric{Label: "异动证券", Value: fmt.Sprint(rowCount("异动名单"))})
+	case "prosus":
+		if core := tables["核心指标"]; len(core) > 0 {
+			rows := core[0].Rows
+			if len(rows) == 2 && len(rows[0]) == 2 && len(rows[1]) == 2 &&
+				rows[0][0] == "上周回购（USD）" && rows[1][0] == "NAV Discount" &&
+				rows[0][1] != "" && rows[1][1] != "" {
+				for _, row := range rows {
+					summary.Metrics = append(summary.Metrics, DailyReviewMetric{Label: row[0], Value: row[1]})
+				}
+			}
+		}
 	}
 	return summary
 }

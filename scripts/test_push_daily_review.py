@@ -106,6 +106,15 @@ class PushDailyReviewTests(unittest.TestCase):
                 )
         self.assertEqual(len(server.requests), 1)
 
+    def test_prosus_uses_the_same_authenticated_ingest_endpoint(self) -> None:
+        payload = success("unchanged")
+        payload["data"]["kind"] = "prosus"
+        with TestServer([(200, payload)]) as server:
+            result = MODULE.upload(base_url=server.base_url, report_date="2026-10-28",
+                                   kind="prosus", markdown="# Prosus 跟踪", token="test-token")
+        self.assertEqual(result["result"], "unchanged")
+        self.assertEqual(server.requests[0]["path"], "/api/daily-review/ingest/prosus?date=2026-10-28")
+
     def test_authentication_errors_are_not_retried(self) -> None:
         for status in (401, 403):
             with self.subTest(status=status):

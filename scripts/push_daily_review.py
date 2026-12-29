@@ -24,6 +24,7 @@ KINDS = {
     "focus",
     "buybacks",
     "shorts",
+    "prosus",
 }
 MAX_MARKDOWN_BYTES = 1_000_000
 DEFAULT_TOKEN_ENV = "BBSGO_USER_TOKEN"
@@ -133,9 +134,10 @@ def request_once(
         headers={
             "Accept": "application/json",
             "Content-Type": "application/json; charset=utf-8",
-            "X-User-Token": token,
         },
     )
+    # Never forward the private BBS token if a proxy redirects this request.
+    request.add_unredirected_header("X-User-Token", token)
     try:
         with urlopen(request, timeout=timeout) as response:
             status = response.status

@@ -7,6 +7,7 @@ export const DAILY_REVIEW_KINDS = [
   "movers",
   "buybacks",
   "shorts",
+  "prosus",
 ] as const
 
 export type DailyReviewKind = (typeof DAILY_REVIEW_KINDS)[number]

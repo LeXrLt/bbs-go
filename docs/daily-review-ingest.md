@@ -1,7 +1,7 @@
 # 每日复盘 Markdown 推送对接
 
 本文面向生成每日复盘 Markdown 的定时任务或自动化 Codex。BBS 直接接收 Markdown
-并写入 PostgreSQL，不依赖 `daily-review-dashboard`，也不需要六个板块同时完成。
+并写入 PostgreSQL，不依赖 `daily-review-dashboard`，也不需要所有板块同时完成。
 
 生成 Markdown 的电脑不需要检出或运行 `bbs-go` 项目。`scripts/push_daily_review.py`
 只是一个可独立下载的 API 客户端，只依赖 Python 3 标准库；BBS 服务端才需要部署
@@ -16,7 +16,7 @@
 ```
 
 - `date` 是内容所属的复盘日期，不是实际推送时间，格式必须为 `YYYY-MM-DD`。
-- `kind` 是板块类型，固定为下面六种之一。
+- `kind` 是板块类型，固定为下表中的一种。
 - 每个 Markdown 文件抓取完成后即可立即单独推送。
 - 同一天尚未完成的板块在页面显示为待更新，不影响已完成板块展示。
 - 同一 `date + kind` 再次推送相同内容返回 `unchanged`。
@@ -30,6 +30,7 @@
 | `movers` | 涨跌幅 | 港股涨跌幅 Markdown |
 | `buybacks` | 回购 | 港股回购 Markdown |
 | `shorts` | 做空 | 港股做空 Markdown |
+| `prosus` | Prosus 跟踪 | [PRX 上周美元回购金额与 NAV Discount](prosus-daily-review.md) |
 
 不要根据文件完成时间推导 `date`。例如 2026-10-28 的公告文件在
 2026-10-29 00:15 才生成，仍应使用 `date=2026-10-28`。
@@ -55,7 +56,7 @@ token 不得写入仓库、Markdown、命令参数、日志或 Codex 提示词�
 
 ### 3.1 在抓取电脑安装单文件客户端
 
-抓取电脑无需下载完整项目。首次使用时，把经过固定 commit 版本化的脚本下载到本地：
+抓取电脑无需下载完整项目。**Prosus 请使用 [Prosus 脚本包](prosus-daily-review.md) 中配套的客户端**，下面的历史版本只支持原有六种板块：
 
 ```bash
 install -d "$HOME/.local/bin"
@@ -94,9 +95,9 @@ unchanged: 2026-10-28 announcements
 失败时退出码为 `1`，错误写入标准错误。调度器应记录日期、板块和退出码，但不得
 记录 token 或完整请求头。
 
-### 不同时间完成的六个任务
+### 不同时间完成的任务
 
-六个抓取任务可以各自在完成后执行自己的命令，不需要设置统一等待任务：
+以下抓取任务可以各自在完成后执行自己的命令，不需要设置统一等待任务：
 
 ```bash
 python3 "$HOME/.local/bin/push_daily_review.py" --base-url "$BBS_BASE_URL" --date "$REPORT_DATE" --kind shareholding  --file "$SHAREHOLDING_MD"
@@ -105,6 +106,7 @@ python3 "$HOME/.local/bin/push_daily_review.py" --base-url "$BBS_BASE_URL" --dat
 python3 "$HOME/.local/bin/push_daily_review.py" --base-url "$BBS_BASE_URL" --date "$REPORT_DATE" --kind focus         --file "$FOCUS_MD"
 python3 "$HOME/.local/bin/push_daily_review.py" --base-url "$BBS_BASE_URL" --date "$REPORT_DATE" --kind buybacks      --file "$BUYBACKS_MD"
 python3 "$HOME/.local/bin/push_daily_review.py" --base-url "$BBS_BASE_URL" --date "$REPORT_DATE" --kind shorts        --file "$SHORTS_MD"
+python3 "$HOME/prosus-bbs/push_daily_review.py" --base-url "$BBS_BASE_URL" --date "$REPORT_DATE" --kind prosus       --file "$PROSUS_MD"
 ```
 
 实际部署时只在对应文件已经完整写入且抓取任务成功后执行该行。建议抓取器先写临时文件，
@@ -128,7 +130,7 @@ X-User-Token: <token>
 - Markdown 必须是非空 UTF-8 文本。
 - 单个 Markdown 最大 `1,000,000` 字节。
 - `date` 必填，且必须严格使用 `YYYY-MM-DD`。
-- `kind` 必须是本文列出的六个固定值。
+- `kind` 必须是本文列出的固定值之一。
 
 成功响应：
 
@@ -212,7 +214,7 @@ MARKDOWN_FILE=/absolute/path/to/announcements.md
 /daily-review?date=2026-10-28
 ```
 
-对应板块应由“待更新”变为“已更新”。六个板块可以分批出现，顶部日期选择统一控制
+对应板块应由“尚未生成”变为“已更新”。各板块可以分批出现，顶部日期选择统一控制
 同一日期下的全部板块。
 
 更完整的 BBS 脚本认证规则见 `docs/script-api.md`。

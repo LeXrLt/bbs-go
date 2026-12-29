@@ -1224,6 +1224,30 @@
       border-right: 0;
     }
 
+    .daily-review-metrics-prosus {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .daily-review-metrics-prosus .daily-review-metric {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.875rem;
+      border-right: 0;
+    }
+
+    .daily-review-metrics-prosus .daily-review-metric + .daily-review-metric {
+      border-top: 1px solid var(--border);
+    }
+
+    .daily-review-metrics-prosus strong {
+      margin-top: 0;
+      font-size: 1.0625rem;
+      font-variant-numeric: tabular-nums;
+    }
+
     .daily-review-announcement-toolbar {
       align-items: stretch;
       flex-direction: column;

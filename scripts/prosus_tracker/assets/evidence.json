@@ -1,0 +1,25 @@
+{
+  "2026-12-11": {
+    "Prosus": "Prosus Net Asset Value Summary (US$'bn) - 11 December 2026 Title Value Asset value 130.5 Net debt ( 7.0) Net asset value 123.5 Net asset value per share (EUR) 55.1",
+    "Euronext": "https://live.euronext.com/en/ajax/AwlHistoricalPrice/getFullDownloadAjax/NL0013654783-XAMS?format=csv&decimal_separator=.&date_form=d%2Fm%2FY\nDate;Open;High;Low;Last;Close;\"Number of Shares\";\"Number of Trades\";Turnover;vwap\n11/12/2026;31.42;32.32;31.28;32.23;32.23;3480580;11506;111474110;32.0275\n"
+  },
+  "2026-12-16": {
+    "Prosus": "Prosus Net Asset Value Summary (US$'bn) - 16 December 2026 Title Value Asset value 129.1 Net debt ( 7.1) Net asset value 122.0 Net asset value per share (EUR) 55.1",
+    "Euronext": "https://live.euronext.com/en/ajax/AwlHistoricalPrice/getFullDownloadAjax/NL0013654783-XAMS?format=csv&decimal_separator=.&date_form=d%2Fm%2FY\nDate;Open;High;Low;Last;Close;\"Number of Shares\";\"Number of Trades\";Turnover;vwap\n16/12/2026;32.11;32.27;31.785;31.86;31.86;3198362;7632;102107241;31.9249\n"
+  },
+  "2026-12-22": {
+    "Prosus": "Prosus Net Asset Value Summary (US$'bn) - 22 December 2026 Title Value Asset value 129.7 Net debt ( 7.1) Net asset value 122.6 Net asset value per share (EUR) 56.0",
+    "Euronext": "https://live.euronext.com/en/ajax/AwlHistoricalPrice/getFullDownloadAjax/NL0013654783-XAMS?format=csv&decimal_separator=.&date_form=d%2Fm%2FY\nDate;Open;High;Low;Last;Close;\"Number of Shares\";\"Number of Trades\";Turnover;vwap\n22/12/2026;33.295;34.055;33.22;33.86;33.86;2443976;7254;82543390;33.7742\n"
+  },
+  "2026-12-23": {
+    "Prosus": "Prosus Net Asset Value Summary (US$'bn) - 23 December 2026 Title Value Asset value 133.8 Net debt ( 7.1) Net asset value 126.7 Net asset value per share (EUR) 57.9",
+    "Euronext": "https://live.euronext.com/en/ajax/AwlHistoricalPrice/getFullDownloadAjax/NL0013654783-XAMS?format=csv&decimal_separator=.&date_form=d%2Fm%2FY\nDate;Open;High;Low;Last;Close;\"Number of Shares\";\"Number of Trades\";Turnover;vwap\n23/12/2026;34.795;35.04;34.325;34.435;34.435;2926204;8700;101013660;34.5204\n"
+  },
+  "2026-12-24": {
+    "Prosus": "Prosus Net Asset Value Summary (US$'bn) - 24 December 2026 Title Value Asset value 133.4 Net debt ( 7.1) Net asset value 126.3 Net asset value per share (EUR) 57.7",
+    "Euronext": "https://live.euronext.com/en/ajax/AwlHistoricalPrice/getFullDownloadAjax/NL0013654783-XAMS?format=csv&decimal_separator=.&date_form=d%2Fm%2FY\nDate;Open;High;Low;Last;Close;\"Number of Shares\";\"Number of Trades\";Turnover;vwap\n24/12/2026;34.60;34.84;34.515;34.63;34.63;654014;2063;22678972;34.6766\n"
+  },
+  "2026-12-25": {
+    "Prosus": "Prosus Net Asset Value Summary (US$'bn) - 25 December 2026 Title Value Asset value 133.4 Net debt ( 7.1) Net asset value 126.3 Net asset value per share (EUR) 57.7"
+  }
+}

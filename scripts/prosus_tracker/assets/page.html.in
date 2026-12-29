@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Prosus 回购追踪 · PRX</title>
+<style>
+:root{--ink:#112f38;--muted:#5e7178;--rule:#dce6e7;--teal:#007b70;--mint:#a5efd4;--rust:#bc5825}
+*{box-sizing:border-box}body{margin:0;background:#f4f7f7;color:var(--ink);font:14px/1.55 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline;text-underline-offset:4px}button,select{font:inherit;color:inherit;cursor:pointer}
+button{border:0;background:none}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #ec9d55;outline-offset:2px}
+main,header>div{width:min(1216px,93%);margin:auto}
+header{background:white;border-bottom:1px solid var(--rule)}
+.flex,header>div,.spread,.brand,.controls,.tabs,.legend,.pill,.lineup{display:flex;align-items:center;gap:12px}
+.spread,header>div{justify-content:space-between}header>div{height:68px}.brand{font-weight:700;font-size:17px;letter-spacing:.3px}.brand svg{width:32px;height:32px}
+.exchange{padding-left:18px;border-left:1px solid #d5dede;margin-left:5px;color:var(--muted);font-size:12px;letter-spacing:1.25px;font-weight:600}
+header .controls{gap:18px;font-size:13px}header .controls>a{color:var(--ink)}
+.btn,select{display:inline-flex;align-items:center;justify-content:center;gap:7px;line-height:1.35;padding:9px 13px;border:1px solid #d4dfdf;border-radius:8px;background:white;font-weight:500;font-size:13px}
+.btn:hover,select:hover{background:#f3f8f8;border-color:#90b7b4}.btn:disabled{opacity:.45;cursor:default}
+h1,h2,h3,p{margin:0}h1{font-weight:680;letter-spacing:-.7px;font-size:clamp(24px,2.4vw,33px);line-height:1.3}
+h2{font-size:18px;line-height:1.5;font-weight:650;letter-spacing:-.2px}
+.intro{margin:29px 0 19px;align-items:flex-end;flex-wrap:wrap}
+.muted,.caption{font-size:13px;color:var(--muted)}.caption{margin-top:7px}
+.schedule{text-align:right;color:var(--muted);font-size:12px;line-height:1.9}.schedule b{font-weight:500;color:var(--ink);font-size:13px}.clock{vertical-align:-3px;margin-right:5px}
+.alert{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:11px 16px;margin-bottom:16px;border-radius:9px;font-size:13px;background:#fff5e1;color:#7d4b16;border:1px solid #f1e2c3}
+.alert strong{font-size:13px;display:flex;align-items:center;gap:8px}.alert strong:before{content:"";width:7px;height:7px;border-radius:50%;background:#cd7925}
+.alert a{margin-left:auto;color:inherit}.warn{background:#ffebe5;color:#922f0f}
+.box{background:#fff;border:1px solid var(--rule);border-radius:15px;box-shadow:0 2px 3px #132f3503}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);padding:24px 0}
+.kpis article{padding:0 clamp(20px,2.5vw,36px)}.kpis article+article{border-left:1px solid var(--rule)}
+.tag{color:var(--muted);font-size:13px;font-weight:500}
+.big{display:block;font:600 clamp(30px,3vw,42px)/1.2 "Segoe UI",sans-serif;letter-spacing:-1.4px;margin:11px 0 10px}
+.big small{font:500 14px "Microsoft YaHei",sans-serif;letter-spacing:0;margin-left:8px}
+.kpis article:first-child .big{color:var(--teal)}
+.sub{font-size:13px;color:var(--muted);display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.delta{background:#e3f5f0;color:#056f63;font-size:12px;padding:2px 6px;font-weight:600;border-radius:5px}
+.delta.neg{color:#924920;background:#fdf0e5}
+.lineup{display:grid;grid-template-columns:minmax(0,2.16fr) minmax(295px,1fr);margin:17px 0;gap:17px;align-items:stretch}
+.trend,.valuation{padding:23px 25px;min-width:0}
+.tabs{padding:3px;background:#f0f4f5;gap:1px;border-radius:9px}
+.tabs button{padding:5px 12px;color:var(--muted);line-height:1.6;font-size:13px;border-radius:7px}
+.tabs button[aria-pressed=true]{color:var(--ink);font-weight:600;background:white;box-shadow:0 1px 4px #26475924}
+.legend{gap:21px;font-size:12px;color:var(--muted);margin:13px 0 4px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:7px}
+.key{display:inline-block;width:11px;height:11px;background:#49a99c;border-radius:2px}
+.stroke{display:inline-block;width:17px;height:2px;background:var(--rust);position:relative}
+.stroke:after{content:"";position:absolute;left:5px;top:-3px;width:5px;height:5px;border-radius:50%;background:white;border:2px solid var(--rust)}
+.chart{height:223px;width:100%;position:relative;margin-top:7px;touch-action:pan-y;cursor:crosshair;outline-offset:2px}
+.chart svg{display:block;font:12px "Segoe UI",sans-serif;overflow:visible}
+.chartFoot{padding-top:14px;border-top:1px solid #e6ecec;margin-top:2px;color:var(--muted);font-size:12px;min-height:34px;display:flex;gap:5px 15px;flex-wrap:wrap}
+.chartFoot b{color:var(--ink);font-weight:600}.chartFoot a{margin-left:auto}
+.valuation{background:#103d42;border-color:#103d42;color:white;position:relative;overflow:hidden;display:flex;flex-direction:column}
+.valuation .navDate,.valuation .label{font-size:13px;color:#c0d9d8}
+.valuation .big{font-size:clamp(39px,4vw,55px);color:var(--mint);font-weight:550;letter-spacing:-2px;margin:17px 0 5px}
+.valuation .trendMini{width:34%;max-width:145px;margin-top:12px;padding:0}
+.trendMini svg{width:100%;display:block}
+.navFile{border-top:1px solid var(--rule);padding:15px 25px;flex-wrap:wrap}
+.navFile b{font-size:14px;font-weight:600}.navFile span{font-size:12px;color:var(--muted)}
+.navFile .btn{color:var(--teal)}
+.navFile .flex{flex-wrap:wrap;gap:5px 12px}
+#navNotice{font-size:12px;color:#51686b;margin:0 0 14px;line-height:1.6}
+.history tr.chosen td{background:#ecf7f5}
+@media(max-width:720px){.navFile{padding:13px 14px;gap:8px}.navFile .flex{display:grid}.navFile .btn{padding:7px 9px}}
+.valuation .dif{font-size:13px;color:#d5e5e2;margin-bottom:23px}
+.valuation .scale{margin:0 0 16px}
+.track{width:100%;height:9px;background:#ffffff18;border-radius:3px;overflow:hidden;margin-top:7px}
+.track i{display:block;height:100%;background:var(--mint);border-radius:3px}
+.track .light{background:#e4f4ef}
+.scale b{font-size:16px;font-weight:600}.navBottom{margin-top:auto;padding-top:16px;border-top:1px solid #ffffff30;gap:8px;flex-wrap:wrap}
+.valuation a{color:var(--mint);font-size:13px}.valuation button{color:white;padding:0;font-size:13px}.valuation button:hover{text-decoration:underline}
+.history>.spread{padding:19px 25px 16px;flex-wrap:wrap}
+.history .controls{gap:9px}.history .controls select{padding:7px 10px}.history .tabs{background:none;padding:0;gap:21px}
+.history .tabs button{box-shadow:none;padding:4px 0;font-size:16px;background:none;border-radius:0;border-bottom:2px solid transparent}
+.history .tabs button[aria-pressed=true]{color:var(--teal);border-bottom-color:var(--teal)}
+.navCharts{padding:0 25px 19px;scroll-margin-top:80px}
+.navGrid{display:grid;grid-template-columns:1.1fr 1fr;gap:24px}
+.navPanel{min-width:0;padding:17px 18px 8px;border:1px solid var(--rule);border-radius:12px}
+.navPanel h3{font-size:15px;font-weight:600}
+.navPanel .legend{margin:6px 0 0;min-height:22px;gap:14px}
+.series{width:18px;height:3px;background:var(--series);border-radius:2px}
+.navPlot{height:206px;touch-action:pan-y;cursor:crosshair;outline-offset:3px}
+.navPlot svg{display:block;overflow:visible;font:12px "Segoe UI","Microsoft YaHei",sans-serif}
+.navRead{display:flex;align-items:center;gap:8px 24px;flex-wrap:wrap;color:var(--muted);font-size:13px;margin-top:14px}
+.navRead b{color:var(--ink);font-weight:600}
+.navRead span:last-child{margin-left:auto;font-size:12px}
+.navRead .focusDate{color:var(--teal)}
+.navGrid .legend .change{font-weight:600;color:#9a451e}
+@media(max-width:900px){
+ .navGrid{gap:12px;grid-template-columns:1fr 1fr}.navPanel{padding:13px 12px 5px}.navCharts{padding:0 14px 14px}
+ .navRead{gap:6px 14px}.navRead span:last-child{margin-left:0}
+}
+@media(max-width:720px){
+ .navGrid{grid-template-columns:1fr}.navPlot{height:170px}.navRead{font-size:12px;display:grid;grid-template-columns:1fr 1fr}
+ .navRead span:last-child{grid-column:1/-1}.navPanel .legend{font-size:12px}
+ #navFile:not([hidden]) + .scroll :is(th,td){padding-inline:6px}
+ #navFile:not([hidden]) + .scroll th{white-space:normal}
+ #navFile:not([hidden]) + .scroll .percent{padding-inline:3px}
+}
+.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}
+th,td{font-size:14px;padding:13px 17px;border-top:1px solid #e8eeee}
+th{color:var(--muted);background:#f7f9f9;font-size:12px;font-weight:500;padding-block:11px}
+th:first-child,td:first-child{text-align:left;padding-left:25px}th:last-child,td:last-child{padding-right:25px}
+td a{font-size:13px}tr:hover td{background:#f6fbfa}td.em{font-weight:600}
+.percent{display:inline-block;background:#e6f4f0;color:#06685d;padding:2px 8px;border-radius:5px;font-size:13px}
+.paging{border-top:1px solid var(--rule);padding:14px 24px;font-size:13px;color:var(--muted);flex-wrap:wrap}.paging button{padding:6px 12px}
+details{margin:17px 0 22px;scroll-margin-top:15px}summary{padding:18px 24px;cursor:pointer;font-size:15px;font-weight:600}summary::marker{color:var(--teal)}
+dl{margin:0 25px 22px;display:grid;grid-template-columns:110px 1fr;gap:12px 18px;font-size:13px;line-height:1.9}dd{margin:0;color:#496069}
+dt{font-weight:600}dd a{text-decoration:underline;text-underline-offset:3px}
+footer{margin-bottom:35px;color:var(--muted);font-size:12px;flex-wrap:wrap}footer a{color:inherit}.sources{display:flex;flex-wrap:wrap;gap:8px 20px}
+[hidden]{display:none!important}
+@media(max-width:1000px){
+.trend,.valuation{padding:20px 18px}.trend .spread{flex-wrap:wrap}.tabs button{padding:5px 9px}.chartFoot a{margin-left:0}.chartFoot{gap:4px 12px}
+.kpis article{padding:0 18px}.exchange{font-size:11px}.legend{gap:12px}.lineup{grid-template-columns:minmax(0,1fr) 290px}
+}
+@media(max-width:820px){
+.lineup{grid-template-columns:1fr}.valuation .big{margin-top:10px}.valuation .dif{margin-bottom:15px}.kpis{padding:18px 0}
+.exchange{display:none}.schedule{font-size:11px}.sub{font-size:12px}.big small{font-size:12px;margin-left:5px}.history>.spread{padding:16px}.alert a{margin-left:0}
+}
+@media(max-width:650px){
+header>div{height:59px}header .controls{gap:10px}.brand{gap:7px;font-size:15px}.brand svg{width:28px}.btn{padding:8px 10px}
+.intro{margin:20px 0 14px;gap:7px}.schedule{text-align:left;display:flex;gap:0 12px;align-items:center;flex-wrap:wrap}
+.schedule br{display:none}.schedule b{font-size:11px}.clock{width:13px}.alert{font-size:12px;gap:5px;padding:10px 13px}.alert a{margin-left:auto}
+.kpis{grid-template-columns:1fr 1fr;padding:17px 0 12px}.kpis article{padding:0 13px}.kpis article:last-child{grid-column:1/-1;border-top:1px solid var(--rule);border-left:0;margin:16px 13px 0;padding:12px 0 2px;display:grid;grid-template-columns:auto 1fr;gap:4px 13px}
+.kpis article:last-child .big{grid-column:1;grid-row:2}.kpis article:last-child .sub{grid-row:2;justify-content:flex-end}
+.big{font-size:clamp(23px,6.5vw,30px);margin:6px 0}.tag{font-size:12px}.kpis .sub{gap:4px;font-size:11px}
+.tabs button{font-size:12px;padding:5px 7px}.trend,.valuation{padding:17px 14px}.trend .spread{gap:7px}h2{font-size:16px}
+.chart{height:202px}.legend{font-size:11px;gap:5px 11px}.chartFoot{display:grid;grid-template-columns:1fr 1fr;gap:5px;font-size:12px}.chartFoot a{margin-left:auto}
+.history>.spread{padding:14px 13px;gap:10px}.history .tabs{gap:15px}.history .tabs button{font-size:15px}
+.history .controls select{padding:6px;font-size:12px}.paging{padding:12px;gap:8px}.paging .controls{gap:6px}
+td,th{font-size:12px;padding:11px 10px}td:first-child,th:first-child{padding-left:13px}td:first-child{position:sticky;left:0;background:white;box-shadow:1px 0 #e6ebeb}
+th:first-child{position:sticky;left:0}.percent{font-size:12px}
+dl{grid-template-columns:1fr;gap:6px;margin:0 16px 18px}dt:not(:first-child){margin-top:8px}summary{padding:15px}
+}
+@media(max-width:390px){.brand span{display:none}.kpis article:last-child .sub{grid-column:1/-1;grid-row:3;justify-content:flex-start}.kpis article:last-child{gap:0}.kpis article:last-child .tag{grid-column:1/-1}.chartFoot{grid-template-columns:auto auto}.trend .spread{gap:4px}}
+@media print{body{background:white;print-color-adjust:exact}header .controls,.tabs,.paging,select{display:none}main{width:100%}.box{break-inside:avoid}.history{break-inside:auto}.lineup{grid-template-columns:minmax(0,1fr) 270px}table{white-space:normal}td,th{font-size:11px;padding:7px}}
+</style>
+</head>
+<body>
+<header><div>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#103d42"/><path d="M8 26V17h5v9zm8 0V12h5v14zm8 0V7h5v19z" fill="#a5efd4"/></svg>PRX <span class="exchange">EURONEXT AMSTERDAM</span></div>
+  <div class="controls"><a href="#method" id="how">统计口径</a><button class="btn" id="export"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 12v5h14v-5"/></svg>导出 CSV</button></div>
+</div></header>
+<main>
+<div class="spread intro">
+ <div><h1>Prosus 回购追踪</h1><div class="caption" id="period"></div></div>
+ <div class="schedule"><b><svg class="clock" width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="8"/><path d="M10 4.6V10l3.2 2"/></svg>最近核查时间（北京时间）</b><br> <span id="stamp"></span></div>
+</div>
+<div id="updates" role="status"></div>
+<section class="kpis box" id="kpis" aria-label="回购概览"></section>
+<div class="lineup">
+ <section class="box trend">
+  <div class="spread"><h2>每周回购与成交占比</h2>
+    <div class="tabs" id="ranges"><button data-span="13" aria-pressed="true">13 周</button><button data-span="26" aria-pressed="false">26 周</button><button data-span="0" aria-pressed="false">今年</button></div>
+  </div>
+  <div class="legend"><span><i class="key"></i>回购额（百万欧元）</span><span><i class="stroke"></i>占 PRX 成交额比例（右轴）</span></div>
+  <div class="chart" tabindex="0" role="group" id="chart" aria-label="周度图。用左右方向键查看每周数据"></div>
+  <div class="chartFoot" id="readout"></div>
+ </section>
+ <section class="box valuation" id="value" aria-label="NAV 折价"></section>
+</div>
+<section class="box history" id="history">
+ <div class="spread"><div class="tabs" id="tables"><button data-mode="weeks" aria-pressed="true">回购明细</button><button data-mode="nav" aria-pressed="false">NAV 记录</button></div>
+ <div class="controls"><select id="year" aria-label="筛选年份"></select><span id="count" class="muted"></span></div></div>
+ <section id="nav" class="navCharts" hidden aria-label="NAV 与股价走势">
+  <p id="navNotice"></p>
+  <div class="navGrid">
+   <div class="navPanel">
+    <h3>每股 NAV 与 PRX 收盘价</h3>
+    <div class="legend"><span><i class="series" style="--series:#007b70"></i>每股 NAV</span><span><i class="series" style="--series:#3864a2"></i>PRX 收盘价</span></div>
+    <div id="prices" class="navPlot" tabindex="0" role="group" aria-label="每股价格（欧元），用左右方向键选择估值日"></div>
+   </div>
+   <div class="navPanel">
+    <h3>NAV 折价率走势</h3>
+    <div class="legend" id="discountChange"></div>
+    <div id="discount" class="navPlot" tabindex="0" role="group" aria-label="折价率，用左右方向键选择估值日"></div>
+   </div>
+  </div>
+  <div class="navRead" id="navRead" aria-live="polite"></div>
+ </section>
+ <div id="navFile" class="spread navFile" hidden><div class="flex"><b>估值原始数据</b><span id="navDates"></span></div><button class="btn" id="navCSV">导出全部记录 ↓</button></div>
+ <div class="scroll"><table><thead id="thead"></thead><tbody id="body"></tbody></table></div>
+ <div class="spread paging"><span id="note"></span><div class="controls" id="pager"><button class="btn" id="prev">上一页</button><span id="page"></span><button class="btn" id="next">下一页</button></div></div>
+</section>
+<details class="box" id="method"><summary>统计口径与数据来源</summary><dl id="methods"></dl></details>
+<footer class="spread"><span>Prosus N.V. &nbsp; / &nbsp; NL0013654783 &nbsp; / &nbsp; EUR</span><div class="sources" id="sources"></div></footer>
+</main>
+<script id="dataset" type="application/json">@@DATA@@</script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id), D=JSON.parse(el('dataset').textContent);
+const M=D.weeks, w=M.at(-1), last=M.at(-2), v=D.valuations.at(-1), ytd=D.years[D.year], t=D.target;
+const fmt=(x,n=2)=>x==null?'—':x.toLocaleString('en-US',{minimumFractionDigits:n,maximumFractionDigits:n});
+const unitPrice=x=>x==null?'—':'€'+x.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:6});
+const pr=x=>x==null?'—':fmt(x*100)+'%', eur=x=>x==null?'—':'€'+fmt(x/100), mill=x=>x==null?'—':fmt(x/1e8);
+const md=d=>d.slice(5).replace('-','/'), range=r=>md(r.start)+' – '+md(r.end);
+const esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
+const link=(url,label)=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+label+' ↗</a>';
+const gap=(a,b)=>Math.round((Date.parse(b)-Date.parse(a))/604800000);
+const delta=x=>'<span class="delta '+(x<0?'neg':'')+'">'+(x>0?'+':'')+pr(x)+'</span>';
+el('stamp').textContent='NAV '+D.checked+'　回购 '+D.buybackChecked;
+el('period').innerHTML='最近披露交易周 &nbsp; '+w.start+' 至 '+w.end+' &nbsp; '+link(w.url,'公告');
+if(t.pending){
+ el('updates').innerHTML='<div class="alert"><strong>上周回购待确认</strong><span>'+md(t.week)+' – '+md(t.end)+(t.turnover?' 的 PRX 成交额为 '+mill(t.turnover)+' 百万欧元':'')+'，回购额与占比待更新。</span>'+link(D.links.news,'查阅公告')+'</div>';
+}
+D.issues.forEach(msg=>{const p=document.createElement('p');p.className='alert warn';p.textContent=msg;el('updates').appendChild(p)});
+function metric(label,value,unit,sub){
+ return '<article><div class="tag">'+label+'</div><span class="big">'+value+(unit?'<small>'+unit+'</small>':'')+'</span><div class="sub">'+sub+'</div></article>'
+}
+const compare=last&&gap(last.week,w.week)===1&&last.amount>0;
+el('kpis').innerHTML=
+ metric(t.pending?'最近一周已披露回购额':'上周回购额',mill(w.amount),'百万欧元',(compare?'环比 '+delta(w.amount/last.amount-1)+' ':'')+fmt(w.shares/10000)+' 万股')+
+ metric('回购额 / PRX 成交额',pr(w.ratio),'',w.turnover?'阿姆斯特丹成交 '+fmt(w.turnover/1e10)+' 亿欧元':'当周成交额待补齐')+
+ metric(D.year+' 年累计回购额（YTD）',ytd?.amount!=null?fmt(ytd.amount/1e10):'待确认',ytd?.amount!=null?'亿欧元':'',ytd?'截至 '+md(ytd.end)+'，已披露 '+ytd.n+' 周':'等待今年首份交易数据');
+function discountMini(){
+ const a=D.valuations.slice(-30);
+ if(a.length<2)return '';
+ const days=a.map(r=>Date.parse(r.date)),lo=Math.min(...a.map(r=>r.discount)),hi=Math.max(...a.map(r=>r.discount));
+ const points=a.map((r,i)=>[5+110*(days[i]-days[0])/(days.at(-1)-days[0]),hi===lo?23:39-32*(r.discount-lo)/(hi-lo)]);
+ const line=points.map(p=>p.join(',')).join(' ');
+ const info=a[0].date+' 至 '+v.date+'，折价率从 '+pr(a[0].discount)+' 变为 '+pr(v.discount);
+ return '<button type="button" class="trendMini" aria-label="查看折价率走势，'+info+'" title="'+info+'"><svg viewBox="0 0 120 46" aria-hidden="true"><polygon points="5,45 '+line+' 115,45" fill="#a5efd4" opacity=".10"/><polyline points="'+line+'" fill="none" stroke="#a5efd4" stroke-width="2" stroke-linejoin="round"/>'+[points[0],points.at(-1)].map(([x,y])=>'<circle cx="'+x+'" cy="'+y+'" r="3.3" fill="#a5efd4"/>').join('')+'</svg></button>';
+}
+function renderValue(){
+ if(!v){el('value').innerHTML='<h2>NAV 折价率</h2><p>等待同日每股 NAV 和收盘价</p>';return}
+ let scale=(label,x,cls)=>'<div class="scale"><div class="spread"><span class="label">'+label+'</span><b>'+unitPrice(x)+'</b></div><div class="track"><i class="'+cls+'" style="width:'+(100*x/Math.max(v.nav,v.close))+'%"></i></div></div>';
+ el('value').innerHTML='<div class="spread"><h2>NAV 折价率</h2><span class="navDate">'+v.date+'</span></div><div class="spread"><div class="big">'+pr(v.discount)+'</div>'+discountMini()+'</div><div class="dif">每股市价'+(v.nav>=v.close?'低于':'高于')+'净资产 '+unitPrice(Math.abs(v.nav-v.close))+'</div>'+
+ scale('每股 NAV',v.nav,'light')+scale('PRX 同日收盘价',v.close,'')+
+ '<div class="spread navBottom">'+link(D.links.nav,'Prosus 官方 NAV')+'<button id="navLog">走势与原始数据 →</button></div>';
+ el('value').querySelectorAll('button').forEach(b=>b.onclick=()=>{switchTable('nav');el('history').scrollIntoView({block:'start'})});
+}
+renderValue();
+let span=13,rows=[],selected=0,slot=1;
+const plot=el('chart');
+function selectWeek(i){
+ selected=Math.min(Math.max(0,i),rows.length-1);
+ const r=rows[selected];if(!r)return;
+ plot.querySelectorAll('rect[data-n]').forEach(n=>n.setAttribute('fill',+n.dataset.n===selected?'#007b70':'#69b9af'));
+ plot.querySelectorAll('circle').forEach(n=>n.setAttribute('r',+n.dataset.n===selected?4.6:(slot<14?1.7:3)));
+ el('readout').innerHTML='<b>'+range(r)+'</b><span>回购 <b>'+mill(r.amount)+' 百万欧元</b></span><span>占比 <b>'+pr(r.ratio)+'</b></span>'+link(r.url,'公告');
+}
+function draw(){
+ const W=plot.clientWidth,H=plot.clientHeight,L=31,R=36,T=13,B=31;
+ if(!W)return;
+ rows=span?M.filter(r=>gap(r.week,w.week)<span):M.filter(r=>D.year in r.allocation);
+ if(!rows.length){plot.innerHTML='<p>今年暂无已披露交易周</p>';el('readout').innerHTML='';return}
+ const count=gap(rows[0].week,rows.at(-1).week)+1;
+ slot=(W-L-R)/count;
+ const height=H-T-B,X=i=>L+slot*(gap(rows[0].week,rows[i].week)+.5),Y=p=>H-B-height*p;
+ const unit=Math.ceil(Math.max(...rows.map(r=>r.amount/1e8))/5/5)*5 || 1;
+ const pct=Math.ceil(Math.max(...rows.map(r=>r.ratio||0))*100/5/5)*5 || 1;
+ const bw=Math.min(36,slot*.64), ticks=Math.max(2,Math.min(count,Math.floor((W-L-R)/48)));
+ const text=(x,y,str,where='middle')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+where+'" fill="#61767a">'+str+'</text>';
+ let svg='<svg role="img" aria-label="按周统计的回购金额和成交占比，详见下方回购明细" width="'+W+'" height="'+H+'">';
+ for(let k=0;k<=5;k++){
+  let yy=Y(k/5);svg+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+yy+'" y2="'+yy+'" stroke="#e1e9e9"/>'+text(L-7,yy+4,k*unit,'end')+text(W-R+7,yy+4,k*pct+'%','start')
+ }
+ let path='',dots='',prev=null;
+ rows.forEach((r,i)=>{
+  const x=X(i),y=Y(r.amount/(1e8*5*unit));
+  svg+='<rect data-n="'+i+'" x="'+(x-bw/2)+'" y="'+y+'" width="'+bw+'" height="'+Math.max(0,H-B-y)+'" rx="'+Math.min(3,bw/3)+'"/>';
+  if(r.ratio!=null){
+   const yy=Y(r.ratio*100/(5*pct));
+   path+=(prev&&gap(prev.week,r.week)===1?'L':'M')+x+','+yy;
+   dots+='<circle data-n="'+i+'" cx="'+x+'" cy="'+yy+'" fill="white" stroke="#bc5825" stroke-width="'+(slot<14?1.4:2)+'"/>';
+   prev=r
+  }
+ });
+ let prior=-Infinity;
+ for(let i=0;i<ticks;i++){
+  const j=Math.round((rows.length-1)*i/(ticks-1));
+  if(X(j)-prior>=42){svg+=text(X(j),H-8,md(rows[j].end));prior=X(j)}
+ }
+ plot.innerHTML=svg+'<path d="'+path+'" stroke="#bc5825" stroke-width="2.2" fill="none" stroke-linejoin="round"/>'+dots+'</svg>';
+ selectWeek(rows.length-1)
+}
+function point(e){
+ if(!rows.length)return;
+ const val=(e.clientX-plot.getBoundingClientRect().left-31)/slot-.5;
+ const diff=r=>Math.abs(gap(rows[0].week,r.week)-val);
+ const idx=rows.reduce((best,r,i)=>diff(r)<diff(rows[best])?i:best,0);
+ if(idx!==selected)selectWeek(idx);
+}
+plot.addEventListener('pointermove',point);plot.addEventListener('click',point);
+plot.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();selectWeek(selected+(e.key==='ArrowLeft'?-1:1))}};
+function pressed(id,attr,val){for(const b of el(id).children)b.setAttribute('aria-pressed',String(b.dataset[attr]===String(val)))}
+el('ranges').onclick=e=>{if(e.target.dataset.span!=null){span=+e.target.dataset.span;pressed('ranges','span',span);draw()}};
+new ResizeObserver(draw).observe(plot);draw();
+let mode='weeks',page=0,filtered=[];
+const per=8;
+const plots=[el('prices'),el('discount')];
+let observed=[],navIndex=0;
+function markDate(i){
+ navIndex=Math.min(observed.length-1,Math.max(0,i));
+ const r=observed[navIndex]; if(!r)return;
+ for(const graph of plots){
+  const guide=graph.querySelector('.guide');
+  if(!guide)continue;
+  const x=graph.xs[navIndex];
+  guide.setAttribute('x1',x);guide.setAttribute('x2',x);
+  graph.querySelectorAll('circle').forEach(c=>{
+   const active=+c.dataset.i===navIndex;
+   c.setAttribute('r',active?4.8:observed.length>35?1.9:3.6);
+   c.setAttribute('fill',active?c.getAttribute('stroke'):'white');
+  })
+ }
+ el('navRead').innerHTML='<b class="focusDate">'+r.date+'</b><span>每股 NAV <b>'+unitPrice(r.nav)+'</b></span><span>收盘价 <b>'+unitPrice(r.close)+'</b></span><span>折价率 <b>'+pr(r.discount)+'</b></span><span>仅显示有同日收盘价的官方估值日</span>';
+ el('body').querySelectorAll('tr[data-date]').forEach(row=>row.classList.toggle('chosen',row.dataset.date===r.date));
+}
+function navPlot(graph){
+ const pct=graph.id==='discount',W=graph.clientWidth,H=graph.clientHeight;
+ if(!W||!observed.length)return;
+ const sets=pct?[['discount','#b95324']]:[['nav','#007b70'],['close','#3864a2']];
+ const vals=sets.map(([key])=>observed.map(r=>r[key]*(pct?100:1)));
+ const low=Math.min(...vals.flat()),high=Math.max(...vals.flat());
+ const raw=Math.max((high-low)/3.5,pct ? .25 : 1);
+ const base=10**Math.floor(Math.log10(raw)),step=base*[1,2,2.5,5,10].find(n=>n*base>=raw);
+ const min=Math.floor((low-step*.23)/step)*step,max=Math.ceil((high+step*.23)/step)*step;
+ const manyYears=observed[0].date.slice(0,4)!==observed.at(-1).date.slice(0,4);
+ const gutter=manyYears?40:30;
+ const left=pct?52:38,top=19,bottom=H-29,right=W-6;
+ const dates=observed.map(r=>Date.parse(r.date)),span=dates.at(-1)-dates[0];
+ const xs=graph.xs=dates.map(d=>span?left+gutter+(right-left-2*gutter)*(d-dates[0])/span:(left+right)/2);
+ const Y=value=>bottom-(value-min)/(max-min)*(bottom-top);
+ const label=(x,y,text,fill='#62757a',a='middle',weight=400)=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" text-anchor="'+a+'" font-weight="'+weight+'">'+text+'</text>';
+ const sparse=xs.length<=6&&xs.every((x,i)=>!i||x-xs[i-1]>=66);
+ const paths=vals.map(values=>values.map((val,i)=>xs[i]+','+Y(val)));
+ let svg='<svg role="img" aria-label="'+(pct?'每个估值日的 NAV 折价率':'每股 NAV 与同日收盘价')+'" width="'+W+'" height="'+H+'">';
+ for(let i=0;i<=Math.round((max-min)/step);i++){
+  const tick=min+i*step,y=Y(tick);
+  svg+='<line x1="'+left+'" x2="'+right+'" y1="'+y+'" y2="'+y+'" stroke="#e4ecec"/>';
+  svg+=label(left-8,y+4,(pct?'':'€')+(+tick.toFixed(2))+(pct?'%':''),'#62757a','end');
+ }
+ if(xs.length>1){
+  const reverse=pct?[xs.at(-1)+','+bottom,xs[0]+','+bottom]:[...paths[1]].reverse();
+  svg+='<polygon fill="'+sets[0][1]+'" fill-opacity=".065" points="'+paths[0].concat(reverse).join(' ')+'"/>';
+ }
+ svg+='<line class="guide" y1="'+top+'" y2="'+bottom+'" stroke="#809695" stroke-dasharray="3 4"/>';
+ let lastLabel=-Infinity;
+ const separation=manyYears?76:46;
+ xs.forEach((x,i)=>{
+  if(i>0&&i<xs.length-1&&(x-lastLabel<separation||xs.at(-1)-x<separation))return;
+  svg+=label(x,H-7,manyYears?observed[i].date:md(observed[i].date));lastLabel=x
+ });
+ sets.forEach(([key,color],j)=>{
+  svg+='<polyline points="'+paths[j].join(' ')+'" fill="none" stroke="'+color+'" stroke-width="2.4" stroke-linejoin="round"/>';
+  vals[j].forEach((val,i)=>{
+   const x=xs[i],y=Y(val);
+   svg+='<circle data-i="'+i+'" cx="'+x+'" cy="'+y+'" stroke="'+color+'" stroke-width="2"/>';
+   if(sparse){
+    const under=!pct&&val<vals[1-j][i];
+    const yy=under?Math.min(y+19,bottom+4):y-10;
+    svg+=label(x,yy,pct?pr(observed[i].discount):unitPrice(val),color,'middle',600);
+   }
+  });
+ });
+ graph.innerHTML=svg+'</svg>';
+}
+function drawValuations(){
+ if(el('nav').hidden||!observed.length)return;
+ plots.forEach(navPlot);markDate(navIndex);
+}
+function setValuations(){
+ el('navFile').hidden=mode!=='nav';
+ observed=mode==='nav'?filtered.filter(r=>r.discount!=null).reverse():[];
+ el('nav').hidden=mode!=='nav'||!observed.length;
+ if(mode==='nav'){
+  el('navDates').textContent=filtered.length?filtered.at(-1).date+' 至 '+filtered[0].date:'等待官方估值';
+  el('navNotice').textContent=D.navNotice;
+  el('navNotice').hidden=!D.navNotice;
+ }
+ if(el('nav').hidden)return;
+ navIndex=observed.length-1;
+ const delta=100*(observed.at(-1).discount-observed[0].discount);
+ el('discountChange').innerHTML=observed.length===1?'首个估值日':('区间变化 <span class="change">'+(Math.abs(delta)<.005?'持平':(delta>0?'扩大 ':'收窄 ')+fmt(Math.abs(delta))+' 个百分点')+'</span>');
+ drawValuations();
+}
+const navResize=new ResizeObserver(drawValuations);
+plots.forEach(graph=>{
+ navResize.observe(graph);
+ function inspect(e){
+  if(!graph.xs?.length)return;
+  const px=e.clientX-graph.getBoundingClientRect().left;
+  const nearest=graph.xs.reduce((j,x,i)=>Math.abs(px-x)<Math.abs(px-graph.xs[j])?i:j,0);
+  if(nearest!==navIndex)markDate(nearest);
+ }
+ graph.addEventListener('pointermove',inspect);
+ graph.addEventListener('click',inspect);
+ graph.onkeydown=e=>{
+  const to={ArrowLeft:navIndex-1,ArrowRight:navIndex+1,Home:0,End:observed.length-1}[e.key];
+  if(to!=null){e.preventDefault();markDate(to)}
+ }
+});
+function switchTable(m){
+ mode=m;page=0;pressed('tables','mode',m);
+ const options=[...new Set((mode==='weeks'?M:D.navRows).map(r=>(r.end||r.date).slice(0,4)))].sort().reverse();
+ el('year').innerHTML=options.map(y=>'<option value="'+y+'">'+y+' 年</option>').join('')+'<option value="">全部年份</option>';
+ if(mode==='nav')el('year').value='';
+ el('year').hidden=options.length<=1;
+ renderTable()
+}
+function renderTable(){
+ const weekly=mode==='weeks',yr=el('year').value;
+ filtered=(weekly?M:D.navRows).filter(r=>(r.end||r.date).startsWith(yr)).reverse();
+ const cols=weekly?['回购期间','回购股数','回购额（欧元）','PRX 成交额（欧元）','回购占比','公告日期']:['估值日期','PRX 收盘价','每股 NAV','每股差额','折价率'];
+ el('thead').innerHTML='<tr>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr>';
+ el('body').innerHTML=filtered.slice(page*per,(page+1)*per).map(r=>{
+  const cross=weekly&&r.start.slice(0,4)!==r.end.slice(0,4);
+  const cells=weekly?[range(r)+(cross?' *':''),fmt(r.shares,0),eur(r.amount),eur(r.turnover),'<span class="percent">'+pr(r.ratio)+'</span>',link(r.url,r.published)]:
+  [r.date,unitPrice(r.close),unitPrice(r.nav),r.close==null?'—':unitPrice(r.nav-r.close),r.discount==null?'待补价':'<span class="percent">'+pr(r.discount)+'</span>'];
+  return (weekly?'<tr>':'<tr data-date="'+r.date+'">')+cells.map((c,j)=>'<td class="'+(j===2?'em':'')+'">'+c+'</td>').join('')+'</tr>'
+ }).join('');
+ setValuations();
+ const pages=Math.ceil(filtered.length/per);
+ el('note').textContent=weekly?'成交额取自 Euronext Amsterdam。跨年周以 * 标识。':'按官网估值日去重，缺少同日收盘价时保留 NAV，折价率待补。';
+ el('count').textContent=filtered.length+(weekly?' 周':' 个估值日');
+ el('page').textContent=(page+1)+' / '+pages;
+ el('pager').hidden=pages<=1;el('prev').disabled=page===0;el('next').disabled=page+1>=pages;
+ el('export').setAttribute('aria-label','导出当前年份'+(weekly?'回购明细':'NAV 记录')+' CSV');
+}
+el('tables').onclick=e=>{if(e.target.dataset.mode)switchTable(e.target.dataset.mode)};
+el('year').onchange=()=>{page=0;renderTable()};
+el('next').onclick=()=>{page++;renderTable()};el('prev').onclick=()=>{page--;renderTable()};
+switchTable(location.hash==='#nav'?'nav':'weeks');
+window.addEventListener('hashchange',()=>{if(location.hash==='#nav'){switchTable('nav');el('history').scrollIntoView()}});
+function exportData(allNav=false){
+ const weekly=!allNav&&mode==='weeks';
+ const csvPrice=x=>x==null?'':Number.isInteger(x)?x.toFixed(1):String(x);
+ const cols=weekly?['回购开始','回购结束','公告日期','回购股数','回购总额EUR','XAMS成交额EUR','占比%','按交易年分配EUR','公告链接']:['估值日','每股NAV(EUR)','PRX收盘价(EUR)','NAV折价率(%)','NAV来源','PRX来源'];
+ const values=(allNav?D.navRows:filtered).map(r=>weekly?[r.start,r.end,r.published,r.shares,(r.amount/100).toFixed(2),r.turnover==null?'':(r.turnover/100).toFixed(2),r.ratio==null?'':(r.ratio*100).toFixed(6),
+ Object.entries(r.allocation).map(([y,a])=>y+' '+(a==null?'待核实':(a/100).toFixed(2))).join(' / '),r.url]:
+ [r.date,csvPrice(r.nav),csvPrice(r.close),r.discount==null?'':(r.discount*100).toFixed(10),D.links.nav,D.links.exchange]);
+ const csv=[cols,...values].map(r=>r.map(s=>'"'+String(s).replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download=allNav?'nav_history.csv':'PRX-'+mode+'-'+(el('year').value||'all')+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+};
+el('export').onclick=()=>exportData();
+el('navCSV').onclick=()=>exportData(true);
+el('how').onclick=()=>el('method').open=true;
+const cross=M.filter(r=>r.start.slice(0,4)!==r.end.slice(0,4)&&D.year in r.allocation);
+const method=(title,content)=>'<dt>'+title+'</dt><dd>'+content+'</dd>';
+el('methods').innerHTML=
+ method('回购总额','采用 '+link(D.links.news,'Prosus 周公告')+' 的欧元总对价，按实际交易期归属。仅统计 Prosus N 股回购，不含 Naspers。'+link(w.url,'最新公告')+' 披露回购 '+eur(w.amount)+'。')+
+ method('成交占比','公司披露的全部场所回购金额 ÷ 同一交易周 '+link(D.links.exchange,'Euronext Amsterdam')+' 的 PRX 每日 Turnover 之和。分母仅覆盖 XAMS 主上市市场，不代表全市场合计。'+link(D.links.csv,'下载交易所行情'))+
+ method('自然年累计','按当年 1 月 1 日至最新披露交易日计算。完整周采用公告总额，跨年周按 '+link(D.links.book,'官方逐日汇总表')+' 中 Prosus 的交易日和回购总额拆分。周图与明细保留完整周数值。'+cross.map(r=>' '+link(r.url,range(r))+' 计入 '+D.year+' 年的金额为 '+eur(r.allocation[D.year])+'。').join(''))+
+ (ytd?.amount!=null?method('金额核对','截至 '+ytd.end+' 的累计回购额为 '+eur(ytd.amount)+'。'+(ytd.daily!=null?'按逐日表直接加总为 '+eur(ytd.daily)+'，相差 '+eur(Math.abs(ytd.daily-ytd.amount))+'。':'逐日核对数据尚未齐备。')):'')+
+ method('NAV 折价率','1 − PRX 收盘价 ÷ 同日每股 NAV。每日采集 '+link(D.links.nav,'Prosus 官方欧元 NAV')+'，按官网估值日与阿姆斯特丹收盘价配对。正数表示折价，负数表示溢价。首页小图展示最近 30 个可配对估值日，详图保留全部历史。官网未更新时不会沿用旧 NAV 计算新折价率。');
+el('sources').innerHTML=link(D.links.news,'Prosus 公告')+link(D.links.buyback,'回购计划')+link(D.links.exchange,'Euronext')+link(D.links.nav,'每股 NAV');
+</script>
+</body>
+</html>

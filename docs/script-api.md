@@ -1032,6 +1032,7 @@ X-User-Token: <token>
 | `movers` | 涨跌幅 |
 | `buybacks` | 回购 |
 | `shorts` | 做空 |
+| `prosus` | [Prosus 跟踪（回购 USD、NAV Discount）](prosus-daily-review.md) |
 
 请求正文只包含 UTF-8 Markdown，最大 `1,000,000` 字节：
 
@@ -1057,7 +1058,7 @@ X-User-Token: <token>
 ```
 
 相同日期和板块以内容 SHA-256 幂等。相同内容返回 `unchanged`；内容改变时更新当前版本，
-并把旧版本写入 revision 表。六个板块独立推送，缺少一个板块不会阻止其他板块展示。
+并把旧版本写入 revision 表。各板块独立推送，缺少一个板块不会阻止其他板块展示。
 
 即使 HTTP 状态为 `200`，也必须检查 JSON 中的 `success`。未登录和无权限属于永久错误，
 不应重试；网络错误和 HTTP `5xx` 可以有限重试。日报 ingest 是幂等接口，在响应不确定时

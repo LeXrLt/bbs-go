@@ -177,7 +177,43 @@ func TestDailyReviewHandlersRejectInvalidDateAndKind(t *testing.T) {
 	}
 }
 
-func TestDailyReviewDashboardReturnsSixPendingSections(t *testing.T) {
+func TestProsusIngestUsesReviewDateAndSeparatesHKBuybacks(t *testing.T) {
+	db := setupDailyReviewHandlerTestDB(t)
+	user := &models.User{Model: models.Model{Id: 92003}}
+	grantDailyReviewIngestPermission(t, db, user.Id)
+	content := `# Prosus 跟踪
+
+## 核心指标
+
+| 指标 | 数值 |
+| --- | --- |
+| 上周回购（USD） | $1,234.56 |
+| NAV Discount | 12.34% |
+
+公告日期：2026-10-27`
+	recorder := runDailyReviewIngest(t, user, "2026-10-28", "prosus", content)
+	if recorder.Code != http.StatusOK || !responseSucceeded(recorder.Body.Bytes()) {
+		t.Fatalf("ingest response = %d %s", recorder.Code, recorder.Body.String())
+	}
+	reportDate, _ := time.Parse(time.DateOnly, "2026-10-28")
+	for _, offset := range []int{-1, 0, 1} {
+		dashboard, err := services.DailyReviewService.Dashboard(reportDate.AddDate(0, 0, offset))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, section := range dashboard.Sections {
+			if section.Kind == "prosus" && offset == 0 {
+				if section.Status != "ready" || len(section.Metrics) != 2 || section.Metrics[0].Value != "$1,234.56" || section.Metrics[1].Value != "12.34%" {
+					t.Fatalf("unexpected Prosus summary: %#v", section)
+				}
+			} else if section.Status != "pending" {
+				t.Fatalf("unexpected data for day %+d: %#v", offset, section)
+			}
+		}
+	}
+}
+
+func TestDailyReviewDashboardReturnsSevenPendingSections(t *testing.T) {
 	setupDailyReviewHandlerTestDB(t)
 	gin.SetMode(gin.TestMode)
 	recorder := httptest.NewRecorder()
@@ -195,7 +231,7 @@ func TestDailyReviewDashboardReturnsSixPendingSections(t *testing.T) {
 	if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil {
 		t.Fatalf("decode dashboard: %v", err)
 	}
-	if !result.Success || len(result.Data.Sections) != 6 {
+	if !result.Success || len(result.Data.Sections) != 7 {
 		t.Fatalf("unexpected dashboard: %s", recorder.Body.String())
 	}
 	for _, section := range result.Data.Sections {
