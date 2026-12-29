@@ -157,6 +157,7 @@ sms:
 
 settings:
   invalid_format: "Invalid configuration format"
+  invalid_site_logo_link: "Enter a site path starting with / or a valid HTTPS URL for the logo, or leave it blank."
 
 admin:
   user_id_required: "userId is required"

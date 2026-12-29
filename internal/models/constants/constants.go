@@ -42,6 +42,7 @@ const (
 	SysConfigBaseURL                    = "baseURL"                    // 网站URL
 	SysConfigSiteKeywords               = "siteKeywords"               // 站点关键字
 	SysConfigSiteLogo                   = "siteLogo"                   // 站点Logo
+	SysConfigSiteLogoLink               = "siteLogoLink"               // 站点Logo跳转地址
 	SysConfigSiteNavs                   = "siteNavs"                   // 站点导航
 	SysConfigSiteNotification           = "siteNotification"           // 站点公告
 	SysConfigAboutPageConfig            = "aboutPageConfig"            // 关于页配置

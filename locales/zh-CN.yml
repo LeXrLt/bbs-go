@@ -157,6 +157,7 @@ sms:
 
 settings:
   invalid_format: "配置数据格式错误"
+  invalid_site_logo_link: "Logo 跳转地址请填写以 / 开头的站内路径或有效的 HTTPS 网址，也可留空。"
 
 admin:
   user_id_required: "请传入：userId"

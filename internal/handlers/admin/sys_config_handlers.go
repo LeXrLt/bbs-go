@@ -48,6 +48,7 @@ func SysConfigConfigs(ctx *gin.Context) {
 		BaseURL:                    services.SysConfigService.GetBaseURL(),
 		SiteKeywords:               cache.SysConfigCache.GetStrArr(constants.SysConfigSiteKeywords),
 		SiteLogo:                   cache.SysConfigCache.GetStr(constants.SysConfigSiteLogo),
+		SiteLogoLink:               cache.SysConfigCache.GetStr(constants.SysConfigSiteLogoLink),
 		SiteNavs:                   services.SysConfigService.GetSiteNavs(),
 		SiteNotification:           cache.SysConfigCache.GetStr(constants.SysConfigSiteNotification),
 		AboutPageConfig:            services.SysConfigService.GetAboutPageConfig(),

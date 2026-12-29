@@ -364,6 +364,9 @@ const zhCN = {
         title: "通用配置",
         siteTitle: "网站名称",
         siteLogo: "网站LOGO",
+        siteLogoLink: "Logo 跳转地址",
+        siteLogoLinkHelp: "支持站内路径或 HTTPS 网址，留空则跳转到首页。",
+        invalidSiteLogoLink: "请输入以 / 开头的站内路径或有效的 HTTPS 网址。",
         siteDescription: "网站描述",
         baseURL: "网站URL",
         siteKeywords: "网站关键字",
@@ -371,6 +374,7 @@ const zhCN = {
         submit: "提交",
         placeholder: {
           siteTitle: "网站名称",
+          siteLogoLink: "例如：/topics/category/19 或 https://example.com",
           siteDescription: "网站描述",
           baseURL: "网站URL，例如：https://bbs.example.com",
           siteKeywords: "网站关键字",

@@ -9,6 +9,7 @@ type SysConfigAdminResponse struct {
 	BaseURL                    string                      `json:"baseURL"`
 	SiteKeywords               []string                    `json:"siteKeywords"`
 	SiteLogo                   string                      `json:"siteLogo"`
+	SiteLogoLink               string                      `json:"siteLogoLink"`
 	SiteNavs                   []ActionLink                `json:"siteNavs"`
 	SiteNotification           string                      `json:"siteNotification"`
 	AboutPageConfig            AboutPageConfig             `json:"aboutPageConfig"`
@@ -50,6 +51,7 @@ type SysConfigOpenResponse struct {
 	BaseURL                    string            `json:"baseURL"`
 	SiteKeywords               []string          `json:"siteKeywords"`
 	SiteLogo                   string            `json:"siteLogo"`
+	SiteLogoLink               string            `json:"siteLogoLink"`
 	SiteNavs                   []ActionLink      `json:"siteNavs"`
 	SiteNotification           string            `json:"siteNotification"`
 	FooterLinks                []FooterLink      `json:"footerLinks"`

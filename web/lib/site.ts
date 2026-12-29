@@ -54,3 +54,24 @@ export function safeRedirect(path: string | undefined, fallback = "/") {
     return fallback
   }
 }
+
+// Empty means home; null signals an invalid destination to the settings form.
+export function siteLogoHref(value?: string): string | null {
+  const link = value?.trim()
+  if (!link) return "/"
+  if (/[\s\\\p{Cc}]/u.test(link)) return null
+
+  try {
+    if (link.startsWith("/")) {
+      const path = safeRedirect(link, "")
+      if (!path) return null
+      const pathname = decodeURIComponent(path.split(/[?#]/, 1)[0])
+      return pathname.includes("//") || pathname.includes("\\") ? null : path
+    }
+
+    if (!/^https:\/\/[^/?#@]+(?:[/?#]|$)/i.test(link)) return null
+    return new URL(link).href
+  } catch {
+    return null
+  }
+}

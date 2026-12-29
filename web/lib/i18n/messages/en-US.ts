@@ -365,6 +365,11 @@ const enUS = {
         title: "General",
         siteTitle: "Site Title",
         siteLogo: "Site Logo",
+        siteLogoLink: "Logo link",
+        siteLogoLinkHelp:
+          "Use a site path or HTTPS URL. Leave blank for the home page.",
+        invalidSiteLogoLink:
+          "Enter a site path starting with / or a valid HTTPS URL.",
         siteDescription: "Site Description",
         baseURL: "Site URL",
         siteKeywords: "Site Keywords",
@@ -372,6 +377,7 @@ const enUS = {
         submit: "Submit",
         placeholder: {
           siteTitle: "Site Title",
+          siteLogoLink: "e.g. /topics/category/19 or https://example.com",
           siteDescription: "Site Description",
           baseURL: "Site URL, e.g. https://bbs.example.com",
           siteKeywords: "Site Keywords",

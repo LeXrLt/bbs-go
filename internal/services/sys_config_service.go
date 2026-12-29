@@ -5,7 +5,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/url"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"bbs-go/internal/cache"
 	"bbs-go/internal/models"
@@ -75,6 +78,9 @@ func (s *sysConfigService) SetAll(configStr string) error {
 		return errors.New(locales.Get("settings.invalid_format"))
 	}
 
+	if link := json.Get(constants.SysConfigSiteLogoLink); link.Exists() && link.Type != gjson.String {
+		return errors.New(locales.Get("settings.invalid_site_logo_link"))
+	}
 	if siteNavs := json.Get(constants.SysConfigSiteNavs); siteNavs.Exists() {
 		if err := validateSiteNavs(siteNavs.String()); err != nil {
 			return err
@@ -100,7 +106,7 @@ func (s *sysConfigService) SetAll(configStr string) error {
 			return err
 		}
 	}
-	return sqls.DB().Transaction(func(tx *gorm.DB) error {
+	err := sqls.DB().Transaction(func(tx *gorm.DB) error {
 		for k := range configs {
 			v := json.Get(k).String()
 			if err := s.setSingle(tx, k, v, "", ""); err != nil {
@@ -109,21 +115,34 @@ func (s *sysConfigService) SetAll(configStr string) error {
 		}
 		return nil
 	})
+	if err == nil {
+		for k := range configs {
+			cache.SysConfigCache.Invalidate(k)
+		}
+	}
+	return err
 }
 
 // Set 设置配置，如果配置不存在，那么创建
 func (s *sysConfigService) Set(key, value string) error {
-	return sqls.DB().Transaction(func(tx *gorm.DB) error {
-		if err := s.setSingle(tx, key, value, "", ""); err != nil {
-			return err
-		}
-		return nil
+	err := sqls.DB().Transaction(func(tx *gorm.DB) error {
+		return s.setSingle(tx, key, value, "", "")
 	})
+	if err == nil {
+		cache.SysConfigCache.Invalidate(key)
+	}
+	return err
 }
 
 func (s *sysConfigService) setSingle(db *gorm.DB, key, value, name, description string) error {
 	if len(key) == 0 {
 		return errors.New("sys config key is null")
+	}
+	if key == constants.SysConfigSiteLogoLink {
+		value = strings.TrimSpace(value)
+		if !validSiteLogoLink(value) {
+			return errors.New(locales.Get("settings.invalid_site_logo_link"))
+		}
 	}
 	sysConfig := repositories.SysConfigRepository.GetByKey(db, key)
 	if sysConfig == nil {
@@ -142,18 +161,10 @@ func (s *sysConfigService) setSingle(db *gorm.DB, key, value, name, description 
 		sysConfig.Description = description
 	}
 
-	var err error
 	if sysConfig.Id > 0 {
-		err = repositories.SysConfigRepository.Update(db, sysConfig)
-	} else {
-		err = repositories.SysConfigRepository.Create(db, sysConfig)
+		return repositories.SysConfigRepository.Update(db, sysConfig)
 	}
-	if err != nil {
-		return err
-	} else {
-		cache.SysConfigCache.Invalidate(key)
-		return nil
-	}
+	return repositories.SysConfigRepository.Create(db, sysConfig)
 }
 
 func (s *sysConfigService) GetTokenExpireDays() int {
@@ -486,6 +497,31 @@ func (s *sysConfigService) GetBaseURL() string {
 		baseURL = strings.TrimSuffix(baseURL, "/")
 	}
 	return baseURL
+}
+
+func validSiteLogoLink(link string) bool {
+	if link == "" {
+		return true
+	}
+	if strings.Contains(link, `\`) || strings.IndexFunc(link, unicode.IsSpace) >= 0 {
+		return false
+	}
+	u, err := url.Parse(link)
+	if err != nil {
+		return false
+	}
+	if strings.HasPrefix(link, "/") {
+		// A path must not turn into a network-path reference after normalization.
+		return !strings.HasPrefix(link, "//") && !strings.Contains(u.Path, "//") && !strings.Contains(u.Path, `\`)
+	}
+	if u.Scheme != "https" || u.Hostname() == "" || u.User != nil {
+		return false
+	}
+	if port := u.Port(); port != "" {
+		_, err = strconv.ParseUint(port, 10, 16)
+		return err == nil
+	}
+	return true
 }
 
 func validateSiteNavs(siteNavsJson string) error {
