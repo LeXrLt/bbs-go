@@ -157,6 +157,8 @@ const (
 	StatusWithdrawn = 3 // 作者撤回的普通帖子
 )
 
+const ToolCategoryDictCode = "bbs.tool_category"
+
 // 角色类型
 const (
 	RoleTypeSystem = 0 // 系统角色

@@ -37,6 +37,9 @@ const dedicatedRoutes = {
   "dashboard.categories.tsx": {
     expectedDefaultExport: "DashboardCategoriesRoute",
   },
+  "dashboard.tool-categories.tsx": {
+    expectedDefaultExport: "DashboardToolCategoriesRoute",
+  },
   "dashboard.links.tsx": {
     expectedDefaultExport: "DashboardLinksRoute",
   },

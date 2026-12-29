@@ -218,6 +218,9 @@ func registerAPIRoutes(group *gin.RouterGroup) {
 
 	tools := group.Group("/tools")
 	tools.GET("", apiHandlers.ToolList)
+	tools.POST("/html", apiHandlers.ToolHTMLSave)
+	tools.POST("/html/:id", apiHandlers.ToolHTMLSave)
+	tools.GET("/html/:id", apiHandlers.ToolHTMLRead)
 	tools.POST("/create", apiHandlers.ToolCreate)
 	tools.POST("/update/:id", apiHandlers.ToolUpdate)
 	tools.POST("/delete/:id", apiHandlers.ToolRemove)
@@ -366,6 +369,13 @@ func registerAdminRoutes(group *gin.RouterGroup) {
 	topicGroup.POST("/mark_solved", adminHandlers.TopicMarkSolved)
 	topicGroup.POST("/mark_unsolved", adminHandlers.TopicMarkUnsolved)
 	topicGroup.GET("/:id", adminHandlers.TopicDetail)
+
+	toolCategory := group.Group("/tool-category")
+	toolCategory.POST("/list", adminHandlers.ToolCategoryList)
+	toolCategory.POST("/create", adminHandlers.ToolCategoryCreate)
+	toolCategory.POST("/update", adminHandlers.ToolCategoryUpdate)
+	toolCategory.POST("/update_sort", adminHandlers.ToolCategoryUpdateSort)
+	toolCategory.POST("/delete", adminHandlers.ToolCategoryRemove)
 
 	categoryGroup := group.Group("/category")
 	categoryGroup.POST("/list", adminHandlers.CategoryList)

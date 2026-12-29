@@ -51,6 +51,7 @@ export function DashboardDataFormDialog({
   open,
   formId,
   title,
+  description,
   fields,
   values,
   errors,
@@ -65,6 +66,7 @@ export function DashboardDataFormDialog({
   open: boolean
   formId: string
   title: string
+  description?: string
   fields: DashboardDataFormField[]
   values: Record<string, AdminFormValue>
   errors: Record<string, string>
@@ -84,6 +86,7 @@ export function DashboardDataFormDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={title}
+      description={description}
       size="lg"
       footer={
         <>
@@ -105,6 +108,11 @@ export function DashboardDataFormDialog({
         className="grid gap-4 md:grid-cols-2"
         onSubmit={onSubmit}
       >
+        {errors._form && (
+          <p role="alert" className="text-sm text-destructive md:col-span-2">
+            {errors._form}
+          </p>
+        )}
         {layoutFields.map((field) => (
           <DashboardDataFieldControl
             key={field.name}

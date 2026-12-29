@@ -72,6 +72,11 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
             permission: PERMISSIONS.DASHBOARD_CATEGORY_VIEW,
           },
           {
+            title: t("dashboard.nav.toolCategories"),
+            url: "/dashboard/tool-categories",
+            permission: PERMISSIONS.DASHBOARD_TOOL_MANAGE,
+          },
+          {
             title: t("dashboard.nav.links"),
             url: "/dashboard/links",
             permission: PERMISSIONS.DASHBOARD_LINK_VIEW,

@@ -42,6 +42,11 @@ var (
 		{Method: "POST", Pattern: "/api/admin/category/delete", Permissions: []PermissionDefinition{PermissionCategoryDelete}},
 		{Method: "POST", Pattern: "/api/admin/category/update_sort", Permissions: []PermissionDefinition{PermissionCategorySort}},
 
+		{Method: "POST", Pattern: "/api/admin/tool-category/list", Permissions: []PermissionDefinition{PermissionToolManage}},
+		{Method: "POST", Pattern: "/api/admin/tool-category/create", Permissions: []PermissionDefinition{PermissionToolManage}},
+		{Method: "POST", Pattern: "/api/admin/tool-category/update", Permissions: []PermissionDefinition{PermissionToolManage}},
+		{Method: "POST", Pattern: "/api/admin/tool-category/update_sort", Permissions: []PermissionDefinition{PermissionToolManage}},
+		{Method: "POST", Pattern: "/api/admin/tool-category/delete", Permissions: []PermissionDefinition{PermissionToolManage}},
 		{Method: "GET", Pattern: "/api/admin/link/*", Permissions: []PermissionDefinition{PermissionLinkView}},
 		{Method: "POST", Pattern: "/api/admin/link/list", Permissions: []PermissionDefinition{PermissionLinkView}},
 		{Method: "POST", Pattern: "/api/admin/link/create", Permissions: []PermissionDefinition{PermissionLinkCreate}},

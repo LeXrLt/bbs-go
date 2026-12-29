@@ -96,6 +96,7 @@ export type DashboardDataPageConfig = {
   defaultFilters?: Record<string, AdminFormValue>
   columns: DashboardDataColumn[]
   detailFields?: DashboardDataDetailField[]
+  formDescription?: string
   formFields?: DashboardDataFormField[]
   createFormFields?: DashboardDataFormField[]
   createPasswordResult?: {

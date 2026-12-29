@@ -9,7 +9,11 @@ import { SiteHeader } from "@/components/layout/site-header"
 export function LayoutChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
 
-  if (pathname === "/install" || pathname.startsWith("/dashboard")) {
+  if (
+    pathname === "/install" ||
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/tools/app/")
+  ) {
     return <>{children}</>
   }
 

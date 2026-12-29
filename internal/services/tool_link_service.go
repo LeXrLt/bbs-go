@@ -22,9 +22,10 @@ var (
 
 // The owner and moderation state are never accepted from the editor form.
 type ToolInput struct {
-	Title   string `json:"title"`
-	URL     string `json:"url"`
-	Summary string `json:"summary"`
+	CategoryID int64  `json:"categoryId"`
+	Title      string `json:"title"`
+	URL        string `json:"url"`
+	Summary    string `json:"summary"`
 }
 
 type ToolAuthor struct {
@@ -35,6 +36,7 @@ type ToolAuthor struct {
 
 type ToolItem struct {
 	ToolInput
+	Version    int64      `json:"version"`
 	ID         string     `json:"id"`
 	Author     ToolAuthor `json:"author"`
 	Mine       bool       `json:"mine"`
@@ -43,8 +45,9 @@ type ToolItem struct {
 }
 
 type ToolDirectory struct {
-	Items     []ToolItem `json:"items"`
-	CanManage bool       `json:"canManage"`
+	Categories []ToolCategoryOption `json:"categories"`
+	Items      []ToolItem           `json:"items"`
+	CanManage  bool                 `json:"canManage"`
 }
 
 func canManageTools(user *models.User) bool {
@@ -53,6 +56,15 @@ func canManageTools(user *models.User) bool {
 
 func ListTools(user *models.User) (ToolDirectory, error) {
 	result := ToolDirectory{Items: []ToolItem{}, CanManage: canManageTools(user)}
+	categories, err := activeToolCategories()
+	if err != nil {
+		return result, err
+	}
+	result.Categories = categories
+	enabled := make(map[int64]bool, len(categories))
+	for _, category := range categories {
+		enabled[category.ID] = true
+	}
 	var rows []struct {
 		models.ToolLink
 		Nickname string
@@ -69,41 +81,79 @@ func ListTools(user *models.User) (ToolDirectory, error) {
 		return result, err
 	}
 	for _, row := range rows {
+		// A disabled category is only hidden from the directory; re-enabling it restores the association.
+		if !enabled[row.CategoryId] {
+			row.CategoryId = 0
+		}
+		if row.Version > 0 {
+			row.Url = "/tools/app/" + idcodec.Encode(row.Id)
+		}
 		result.Items = append(result.Items, ToolItem{
-			ID: idcodec.Encode(row.Id), Mine: row.UserId == user.Id, Hidden: row.Hidden, UpdateTime: row.UpdateTime,
-			ToolInput: ToolInput{Title: row.Title, URL: row.Url, Summary: row.Summary},
+			Version: row.Version,
+			ID:      idcodec.Encode(row.Id), Mine: row.UserId == user.Id, Hidden: row.Hidden, UpdateTime: row.UpdateTime,
+			ToolInput: ToolInput{CategoryID: row.CategoryId, Title: row.Title, URL: row.Url, Summary: row.Summary},
 			Author:    ToolAuthor{ID: idcodec.Encode(row.UserId), Nickname: row.Nickname, Avatar: row.Avatar},
 		})
 	}
 	return result, nil
 }
 
+func normalizeToolDetails(input *ToolInput) bool {
+	input.Title, input.Summary = strings.TrimSpace(input.Title), strings.TrimSpace(input.Summary)
+	return input.Title != "" && utf8.RuneCountInString(input.Title) <= 30 && !strings.ContainsAny(input.Title, "\x00\r\n") &&
+		input.Summary != "" && utf8.RuneCountInString(input.Summary) <= 100 && !strings.ContainsRune(input.Summary, 0)
+}
+
 func SaveTool(user *models.User, id int64, input ToolInput) error {
-	title, link, summary := strings.TrimSpace(input.Title), strings.TrimSpace(input.URL), strings.TrimSpace(input.Summary)
-	if title == "" || utf8.RuneCountInString(title) > 30 || strings.ContainsAny(title, "\x00\r\n") ||
-		summary == "" || utf8.RuneCountInString(summary) > 100 || strings.ContainsRune(summary, 0) ||
-		len(link) > 2048 || !validSiteDestination(link) {
+	link := strings.TrimSpace(input.URL)
+	if !normalizeToolDetails(&input) || len(link) > 2048 || !validSiteDestination(link) {
 		return ErrToolInvalid
 	}
-	now := dates.NowTimestamp()
-	if id == 0 {
-		return sqls.DB().Create(&models.ToolLink{
-			UserId: user.Id, Title: title, Url: link, Summary: summary, CreateTime: now, UpdateTime: now,
-		}).Error
-	}
-	// Apply the owner check in the mutation itself. Editing never republishes a hidden entry.
-	query := sqls.DB().Model(&models.ToolLink{}).Where("id = ?", id)
-	if !canManageTools(user) {
-		query = query.Where("user_id = ?", user.Id)
-	}
-	return toolMutationResult(query.Updates(map[string]any{
-		"title": title, "url": link, "summary": summary, "update_time": now,
-	}))
+	title, summary := input.Title, input.Summary
+	canManage := id != 0 && canManageTools(user)
+	return withToolCategoryDict("SHARE", func(tx *gorm.DB, typeID int64) error {
+		if err := validateToolCategory(tx, typeID, input.CategoryID); err != nil {
+			return err
+		}
+		now := dates.NowTimestamp()
+		if id == 0 {
+			return tx.Create(&models.ToolLink{
+				UserId: user.Id, CategoryId: input.CategoryID, Title: title, Url: link, Summary: summary, CreateTime: now, UpdateTime: now,
+			}).Error
+		}
+		// Apply the owner check in the mutation itself. Editing never republishes a hidden entry.
+		query := tx.Model(&models.ToolLink{}).Where("id = ? AND version = 0", id)
+		if !canManage {
+			query = query.Where("user_id = ?", user.Id)
+		}
+		changes := map[string]any{"title": title, "url": link, "summary": summary, "update_time": now}
+		if input.CategoryID != 0 {
+			changes["category_id"] = input.CategoryID
+		}
+		return toolMutationResult(query.Updates(changes))
+	})
 }
 
 func DeleteTool(user *models.User, id int64) error {
 	// Moderators can take down someone else's link, not permanently delete it.
-	return toolMutationResult(sqls.DB().Where("id = ? AND user_id = ?", id, user.Id).Delete(&models.ToolLink{}))
+	var expired []string
+	err := sqls.DB().Transaction(func(tx *gorm.DB) error {
+		tool, err := lockOwnTool(tx, user.Id, id)
+		if err != nil {
+			return err
+		}
+		if tool.Version > 0 {
+			expired, err = removeToolVersions(tx, id, tool.Version)
+			if err != nil {
+				return err
+			}
+		}
+		return toolMutationResult(tx.Where("id = ? AND user_id = ?", id, user.Id).Delete(&models.ToolLink{}))
+	})
+	if err == nil {
+		deleteToolFiles(expired)
+	}
+	return err
 }
 
 func SetToolHidden(user *models.User, id int64, hidden bool) error {

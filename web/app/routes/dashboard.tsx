@@ -71,6 +71,10 @@ function dashboardBreadcrumbs(
           title: t("dashboard.nav.categories"),
           url: "/dashboard/categories",
         },
+        "tool-categories": {
+          title: t("dashboard.nav.toolCategories"),
+          url: "/dashboard/tool-categories",
+        },
         links: { title: t("dashboard.nav.links"), url: "/dashboard/links" },
         "forbidden-words": {
           title: t("dashboard.nav.forbiddenWords"),
