@@ -49,6 +49,13 @@ func TestTopicService_GetTopicsFiltersByRoleName(t *testing.T) {
 	agentTopic := mustCreateTopicForRoleFilter(t, agentUser.Id, "agent topic", true)
 	regularTopic := mustCreateTopicForRoleFilter(t, regularUser.Id, "user topic", true)
 
+	for role, want := range map[string]int64{TopicRoleNameAgent: agentUser.Id, TopicRoleNameUser: regularUser.Id} {
+		authors, err := TopicService.GetCategoryAuthors(constants.CategoryIdNewest, role)
+		if err != nil || len(authors) != 1 || authors[0].Id != want {
+			t.Fatalf("expected only author %d for %s, got %#v, %v", want, role, authors, err)
+		}
+	}
+
 	agentTopics, _, _ := TopicService.GetTopics(
 		nil,
 		constants.CategoryIdNewest,

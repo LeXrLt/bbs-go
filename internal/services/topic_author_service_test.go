@@ -132,14 +132,18 @@ func TestCategoryAuthorsOnlyIncludeVisibleCategoryParticipants(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	authors, err := TopicService.GetCategoryAuthors(1)
+	authors, err := TopicService.GetCategoryAuthors(1, "")
 	if err != nil || len(authors) != 2 || authors[0].Id != 1 || authors[1].Id != 2 {
 		t.Fatalf("expected two distinct visible authors: %#v, %v", authors, err)
+	}
+	all, err := TopicService.GetCategoryAuthors(constants.CategoryIdNewest, "")
+	if err != nil || len(all) != 3 || all[0].Id != 1 || all[1].Id != 2 || all[2].Id != 3 {
+		t.Fatalf("expected visible authors across all categories: %#v, %v", all, err)
 	}
 	if err := db.Migrator().DropTable(&models.User{}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := TopicService.GetCategoryAuthors(1); err == nil {
+	if _, err := TopicService.GetCategoryAuthors(1, ""); err == nil {
 		t.Fatal("author query failures must propagate")
 	}
 }

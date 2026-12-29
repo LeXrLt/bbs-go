@@ -12,10 +12,14 @@ import type {
 import {
   DAILY_REPORT_CATEGORY_NAME,
   findDailyReportCategory,
-  parseDailyReportFilters,
 } from "@/lib/daily-reports"
 import {
+  hasTopicAuthorFilter,
+  parseTopicListFilters,
+} from "@/lib/topic-list-filters"
+import {
   normalizeTopicRoleName,
+  TOPIC_ROLE_AFTER_PARAM,
   TOPIC_ROLE_NAME_PARAM,
   type TopicRoleName,
 } from "@/lib/topic-role-filter"
@@ -31,9 +35,10 @@ export type TopicListRouteData = {
   roleAfter?: string
 }
 
-export type DailyReportRouteData = TopicListRouteData & {
+export type FilteredTopicRouteData = TopicListRouteData & {
+  categoryId: number | null
   authors: UserSummary[]
-  filters: ReturnType<typeof parseDailyReportFilters>
+  filters: ReturnType<typeof parseTopicListFilters>
 }
 
 const qaStatusOptions = ["", "unsolved", "solved"]
@@ -134,9 +139,7 @@ export async function loadTopicListRouteData(
       `/topics/category/newest?${TOPIC_ROLE_NAME_PARAM}=${encodeURIComponent("用户")}`
     )
   }
-  const roleAfter = roleName
-    ? url?.searchParams.get("roleAfter") || ""
-    : ""
+  const roleAfter = roleName ? url?.searchParams.get("roleAfter") || "" : ""
   const [topics, categories] = await Promise.all([
     loadTopics({ request, roleName, roleAfter }),
     loadCategories(request),
@@ -158,10 +161,7 @@ export async function loadHomeTopicListRouteData(
 export async function loadDailyReportRouteData(
   request?: Request,
   initialCategory?: Category
-): Promise<DailyReportRouteData> {
-  const filters = parseDailyReportFilters(
-    new URL(request?.url || "http://local").searchParams
-  )
+): Promise<FilteredTopicRouteData> {
   const category =
     initialCategory ||
     findDailyReportCategory(
@@ -170,8 +170,22 @@ export async function loadDailyReportRouteData(
         signal: request?.signal,
       })
     )
-  if (!category) {
+  return loadFilteredTopicRouteData(request, category?.id ?? null, category)
+}
+
+async function loadFilteredTopicRouteData(
+  request: Request | undefined,
+  categoryId: number | null,
+  category: Category | null,
+  roleName: TopicRoleName | "" = "",
+  roleAfter = ""
+): Promise<FilteredTopicRouteData> {
+  const filters = parseTopicListFilters(
+    new URL(request?.url || "http://local").searchParams
+  )
+  if (categoryId === null) {
     return {
+      categoryId,
       category: null,
       categories: [],
       authors: [],
@@ -180,15 +194,24 @@ export async function loadDailyReportRouteData(
     }
   }
   const [topics, authors, categories] = await Promise.all([
-    loadTopics({ request, categoryId: category.id, ...filters }),
+    loadTopics({ request, categoryId, roleName, roleAfter, ...filters }),
     apiFetch<UserSummary[]>("/api/topic/authors", {
       request,
       signal: request?.signal,
-      params: { categoryId: category.id },
+      params: { categoryId, roleName },
     }),
     loadCategories(request),
   ])
-  return { category, categories, topics, authors, filters }
+  return {
+    categoryId,
+    category,
+    categories,
+    topics,
+    authors,
+    filters,
+    roleName,
+    roleAfter,
+  }
 }
 
 export async function loadCategoryRouteData({
@@ -197,7 +220,7 @@ export async function loadCategoryRouteData({
 }: {
   request?: Request
   id?: string
-}): Promise<TopicListRouteData> {
+}): Promise<TopicListRouteData | FilteredTopicRouteData> {
   if (id === "feed") {
     const user = await getCurrentUser(request)
     if (!user) {
@@ -210,18 +233,23 @@ export async function loadCategoryRouteData({
   if (category?.name === DAILY_REPORT_CATEGORY_NAME) {
     return loadDailyReportRouteData(request, category)
   }
+  const searchParams = request && new URL(request.url).searchParams
   const roleName =
     categoryId === 0
-      ? normalizeTopicRoleName(
-          new URL(request?.url || "http://local").searchParams.get(
-            TOPIC_ROLE_NAME_PARAM
-          )
-        )
+      ? normalizeTopicRoleName(searchParams?.get(TOPIC_ROLE_NAME_PARAM))
       : ""
   const roleAfter = roleName
-    ? new URL(request?.url || "http://local").searchParams.get("roleAfter") ||
-      ""
+    ? searchParams?.get(TOPIC_ROLE_AFTER_PARAM) || ""
     : ""
+  if (hasTopicAuthorFilter(id, category)) {
+    return loadFilteredTopicRouteData(
+      request,
+      categoryId,
+      category,
+      roleName,
+      roleAfter
+    )
+  }
   const filters = getCategoryFilters(request, category)
   const [topics, categories] = await Promise.all([
     loadTopics({ request, categoryId, roleName, roleAfter, ...filters }),

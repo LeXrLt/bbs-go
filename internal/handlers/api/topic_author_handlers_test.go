@@ -62,11 +62,19 @@ func TestTopicAuthorsRequiresLoginAndReturnsOnlyDisplayFields(t *testing.T) {
 	if err := db.Create(&models.Topic{CategoryId: 1, UserId: 1}).Error; err != nil {
 		t.Fatal(err)
 	}
-	for _, loggedIn := range []bool{false, true} {
+	for _, tc := range []struct {
+		query             string
+		loggedIn, success bool
+	}{
+		{"categoryId=1", false, false}, {"categoryId=1", true, true},
+		{"categoryId=0", false, false}, {"categoryId=0", true, true},
+		{"", true, false}, {"categoryId=bad", true, false},
+		{"categoryId=-1", true, false}, {"categoryId=99", true, false},
+	} {
 		w := httptest.NewRecorder()
 		ctx, _ := gin.CreateTestContext(w)
-		ctx.Request = httptest.NewRequest("GET", "/api/topic/authors?categoryId=1", nil)
-		if loggedIn {
+		ctx.Request = httptest.NewRequest("GET", "/api/topic/authors?"+tc.query, nil)
+		if tc.loggedIn {
 			common.SetCurrentUser(ctx, &models.User{Model: models.Model{Id: 1}})
 		}
 		TopicAuthors(ctx)
@@ -77,10 +85,10 @@ func TestTopicAuthorsRequiresLoginAndReturnsOnlyDisplayFields(t *testing.T) {
 		if err := json.Unmarshal(w.Body.Bytes(), &response); err != nil {
 			t.Fatal(err)
 		}
-		if response.Success != loggedIn {
-			t.Fatalf("unexpected login result: %s", w.Body.String())
+		if response.Success != tc.success {
+			t.Fatalf("unexpected result for %+v: %s", tc, w.Body.String())
 		}
-		if loggedIn {
+		if tc.success {
 			if len(response.Data) != 1 || len(response.Data[0]) != 4 || response.Data[0]["id"] != idcodec.Encode(1) || response.Data[0]["nickname"] != "Reporter" {
 				t.Fatalf("unexpected author response: %s", w.Body.String())
 			}
