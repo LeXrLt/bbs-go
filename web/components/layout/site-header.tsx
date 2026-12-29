@@ -60,6 +60,7 @@ import type { SiteConfig, SiteNav, UserSummary } from "@/lib/api/types"
 import { userCanAccessDashboard } from "@/lib/auth/roles"
 import type { TFunction } from "@/lib/i18n"
 import { useI18n } from "@/lib/i18n/provider"
+import { siteLogoHref } from "@/lib/site"
 import { cn } from "@/lib/utils"
 
 function getUserName(user: UserSummary) {
@@ -594,7 +595,10 @@ export function SiteHeader() {
       <div className="container mx-auto px-4">
         <div className="flex h-14 items-center justify-between">
           <div className="flex items-center space-x-8">
-            <Link href="/" className="flex items-center space-x-2">
+            <Link
+              href={siteLogoHref(config?.siteLogoLink) || "/"}
+              className="flex items-center space-x-2"
+            >
               {logo ? (
                 <img src={logo} alt={title} className="h-8 w-auto" />
               ) : (

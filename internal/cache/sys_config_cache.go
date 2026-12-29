@@ -1,8 +1,6 @@
 package cache
 
 import (
-	"bbs-go/internal/pkg/locales"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -16,22 +14,14 @@ import (
 )
 
 type sysConfigCache struct {
-	cache cache.LoadingCache
+	cache cache.Cache
 }
 
 var SysConfigCache = newSysConfigCache()
 
 func newSysConfigCache() *sysConfigCache {
 	return &sysConfigCache{
-		cache: cache.NewLoadingCache(
-			func(key cache.Key) (value cache.Value, e error) {
-				if ret := repositories.SysConfigRepository.GetByKey(sqls.DB(), key.(string)); ret != nil {
-					value = ret
-				} else {
-					e = errors.New(locales.Get("common.not_found"))
-				}
-				return
-			},
+		cache: cache.New(
 			cache.WithMaximumSize(1000),
 			cache.WithExpireAfterAccess(30*time.Minute),
 		),
@@ -39,14 +29,15 @@ func newSysConfigCache() *sysConfigCache {
 }
 
 func (c *sysConfigCache) Get(key string) *models.SysConfig {
-	val, err := c.cache.Get(key)
-	if err != nil {
-		return nil
-	}
-	if val != nil {
+	// LoadingCache.Get can serve an invalidated value while refreshing it asynchronously.
+	if val, ok := c.cache.GetIfPresent(key); ok {
 		return val.(*models.SysConfig)
 	}
-	return nil
+	config := repositories.SysConfigRepository.GetByKey(sqls.DB(), key)
+	if config != nil {
+		c.cache.Put(key, config)
+	}
+	return config
 }
 
 func (c *sysConfigCache) GetStr(key string) string {

@@ -201,6 +201,7 @@ export interface SiteConfig {
   siteKeywords?: string[]
   baseURL?: string
   siteLogo?: string
+  siteLogoLink?: string
   siteNavs?: SiteNav[]
   siteNotification?: string
   recommendTags?: string[]

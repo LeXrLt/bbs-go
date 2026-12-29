@@ -16,10 +16,11 @@ import { PERMISSIONS } from "@/lib/auth/permissions.generated"
 import { userHasPermission } from "@/lib/auth/roles"
 import { SHOW_COMMUNITY_EXTRAS } from "@/lib/features/community-extras"
 import { useI18n } from "@/lib/i18n/provider"
+import { siteLogoHref } from "@/lib/site"
 import { msgError, msgSuccess } from "@/lib/toast"
 import { cn } from "@/lib/utils"
 
-import { useCurrentUser } from "@/components/app/app-provider"
+import { useAppState } from "@/components/app/app-provider"
 import {
   ConfirmDialog,
   type ConfirmDialogState,
@@ -334,7 +335,7 @@ function formLabel(children: React.ReactNode) {
 
 export default function DashboardSettingsRoute() {
   const { t } = useI18n()
-  const currentUser = useCurrentUser()
+  const { currentUser, setConfig } = useAppState()
   const [settings, setSettings] = React.useState<SettingsState>({})
   const [categories, setNodes] = React.useState<AdminRecord[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -479,6 +480,10 @@ export default function DashboardSettingsRoute() {
     setSavingSection(section)
     try {
       await adminPostJson(SAVE_ENDPOINT, payload)
+      if (section === "common") {
+        const siteLogoLink = getString(payload.siteLogoLink)
+        setConfig((current) => current && { ...current, siteLogoLink })
+      }
       await loadConfig({ silent: true })
       msgSuccess(t("dashboard.messages.saved"))
     } catch (err) {
@@ -572,6 +577,7 @@ export default function DashboardSettingsRoute() {
                 void saveSection("common", {
                   siteTitle: settings.siteTitle,
                   siteLogo: settings.siteLogo,
+                  siteLogoLink: getString(settings.siteLogoLink).trim(),
                   siteDescription: settings.siteDescription,
                   baseURL: settings.baseURL,
                   siteKeywords: settings.siteKeywords,
@@ -755,9 +761,15 @@ function CommonSettings({
   update,
   onSave,
 }: SettingsProps) {
+  const logoLink = getString(settings.siteLogoLink)
+  const invalidLogoLink = siteLogoHref(logoLink) === null
+
   return (
     <SettingsForm
-      onSave={onSave}
+      onSave={() => {
+        if (invalidLogoLink) return msgError(s("common.invalidSiteLogoLink"))
+        onSave()
+      }}
       saving={saving}
       submitLabel={s("common.submit")}
     >
@@ -773,6 +785,31 @@ function CommonSettings({
           value={getString(settings.siteLogo)}
           onChange={(value) => update("siteLogo", value)}
         />
+      </Field>
+      <Field label={s("common.siteLogoLink")}>
+        <div className="grid w-full gap-1.5">
+          <Input
+            aria-label={s("common.siteLogoLink")}
+            aria-describedby="site-logo-link-help"
+            aria-invalid={invalidLogoLink}
+            value={logoLink}
+            placeholder={s("common.placeholder.siteLogoLink")}
+            onChange={(event) => update("siteLogoLink", event.target.value)}
+          />
+          <p
+            id="site-logo-link-help"
+            className={cn(
+              "text-xs text-muted-foreground",
+              invalidLogoLink && "text-destructive"
+            )}
+          >
+            {s(
+              invalidLogoLink
+                ? "common.invalidSiteLogoLink"
+                : "common.siteLogoLinkHelp"
+            )}
+          </p>
+        </div>
       </Field>
       <Field label={s("common.siteDescription")}>
         <Textarea
