@@ -48,8 +48,9 @@ type DailyReviewType struct {
 }
 
 type DailyReviewMetric struct {
-	Label string `json:"label"`
-	Value string `json:"value"`
+	Label  string `json:"label"`
+	Value  string `json:"value"`
+	Period string `json:"period,omitempty"`
 }
 
 type DailyReviewSummary struct {
@@ -134,7 +135,7 @@ func (s *dailyReviewService) Dashboard(reportDate time.Time) (DailyReviewDashboa
 			Status: "pending", Metrics: []DailyReviewMetric{},
 		}
 		if report, ok := found[reportType.Kind]; ok {
-			summary := decodeDailyReviewSummary(report.SummaryJson)
+			summary := DailyReviewSummaryForReport(&report)
 			section.Metrics = summary.Metrics
 			section.Status = "ready"
 			if summary.NoItems {
@@ -278,7 +279,58 @@ func DailyReviewSummaryForReport(report *models.DailyReviewReport) DailyReviewSu
 	if report == nil {
 		return DailyReviewSummary{Metrics: []DailyReviewMetric{}}
 	}
-	return decodeDailyReviewSummary(report.SummaryJson)
+	summary := decodeDailyReviewSummary(report.SummaryJson)
+	if report.Kind == "prosus" {
+		applyProsusPeriods(summary.Metrics, report.Markdown, report.ReportDate)
+	}
+	return summary
+}
+
+// The tracker stores the last disclosed week in the body while the target week
+// is pending. Project that same snapshot on read, including for existing reports.
+var (
+	prosusRelease = regexp.MustCompile(`(?m)^(\*\*PRX 回购\*\*|最近已披露（非上周）)：(\d{4}-\d{2}-\d{2}) 至 (\d{4}-\d{2}-\d{2})，\[(\d{4}-\d{2}-\d{2}) 公告\]\([^\n]+?\)(?:，回购金额（USD）(\$[\d,]+\.\d{2}|待核实))?。`)
+	prosusNAVDate = regexp.MustCompile(`(?m)^\*\*折价率\*\*：(\d{4}-\d{2}-\d{2})，`)
+)
+
+func applyProsusPeriods(metrics []DailyReviewMetric, content string, reportDate time.Time) {
+	if len(metrics) != 2 || metrics[0].Label != "上周回购（USD）" || metrics[1].Label != "NAV Discount" {
+		return
+	}
+	format := func(day time.Time) string {
+		if day.Year() != reportDate.Year() {
+			return day.Format("2006年1月2日")
+		}
+		return day.Format("1月2日")
+	}
+	cutoff := reportDate.Format(time.DateOnly)
+	if nav := prosusNAVDate.FindStringSubmatch(content); nav != nil && nav[1] <= cutoff && strings.HasSuffix(metrics[1].Value, "%") {
+		if day, err := time.Parse(time.DateOnly, nav[1]); err == nil {
+			metrics[1].Period = format(day)
+		}
+	}
+	buyback := &metrics[0]
+	buyback.Label = "最近一期回购（USD）"
+	release := prosusRelease.FindStringSubmatch(content)
+	if release == nil {
+		return
+	}
+	start, startErr := time.Parse(time.DateOnly, release[2])
+	end, endErr := time.Parse(time.DateOnly, release[3])
+	_, pubErr := time.Parse(time.DateOnly, release[4])
+	if startErr != nil || endErr != nil || pubErr != nil || start.After(end) || release[3] > release[4] || release[4] > cutoff {
+		return
+	}
+	pending := buyback.Value == "待披露" || buyback.Value == "待更新"
+	if pending {
+		if release[1] != "最近已披露（非上周）" || release[5] == "" {
+			return
+		}
+		buyback.Value = release[5]
+	} else if release[1] != "**PRX 回购**" {
+		return
+	}
+	buyback.Period = format(start) + " 至 " + format(end)
 }
 
 func dailyReviewTimestamp(timestamp int64) string {
