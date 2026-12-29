@@ -53,10 +53,12 @@ export function DashboardDataToolbar({
             onChange={(value) => onFilterChange(filter.name, value)}
           />
         ))}
-        <Button onClick={onRefresh} disabled={loading}>
-          <SearchIcon />
-          {searchLabel}
-        </Button>
+        {filters?.length ? (
+          <Button onClick={onRefresh} disabled={loading}>
+            <SearchIcon />
+            {searchLabel}
+          </Button>
+        ) : null}
         <Button variant="outline" size="icon" onClick={onRefresh} disabled={loading}>
           <RefreshCwIcon />
           <span className="sr-only">{refreshLabel}</span>

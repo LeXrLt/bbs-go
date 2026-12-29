@@ -10,10 +10,11 @@ import {
   Plus,
   Search,
   SearchX,
+  Settings2,
   Trash2,
   X,
 } from "lucide-react"
-import { useRevalidator } from "react-router"
+import { Link, useRevalidator } from "react-router"
 import { toast } from "sonner"
 
 import { useCurrentUser } from "@/components/app/app-provider"
@@ -34,11 +35,13 @@ import { Input } from "@/components/ui/input"
 import { ApiError } from "@/lib/api/client"
 import {
   deleteTool,
+  saveHostedTool,
   saveTool,
   setToolHidden,
   type ToolDirectory,
   type ToolItem,
 } from "@/lib/api/tools"
+import { userCanAccessDashboard } from "@/lib/auth/roles"
 import { useI18n } from "@/lib/i18n/provider"
 import { siteDestination } from "@/lib/site"
 import { filterTools, type ToolView } from "@/lib/tools"
@@ -55,18 +58,23 @@ const tileColors = [
 
 function ToolCard({
   tool,
+  category,
   actions,
 }: {
   tool: ToolItem
+  category?: string
   actions: React.ReactNode
 }) {
   const { t, locale } = useI18n()
   const href = siteDestination(tool.url)
-  const destination = href?.startsWith("/")
-    ? t("pages.tools.internal")
-    : href
-      ? new URL(href).host
-      : ""
+  const destination =
+    tool.version > 0
+      ? `HTML · v${tool.version}`
+      : href?.startsWith("/")
+        ? t("pages.tools.internal")
+        : href
+          ? new URL(href).host
+          : ""
   const initial = Array.from(tool.title)[0]?.toUpperCase()
   const updated = new Date(tool.updateTime)
   return (
@@ -96,6 +104,14 @@ function ToolCard({
             className="mt-0.5 truncate text-xs text-muted-foreground"
             title={destination}
           >
+            {category && (
+              <>
+                <span className="font-medium text-primary">{category}</span>
+                <span className="mx-1.5" aria-hidden>
+                  ·
+                </span>
+              </>
+            )}
             {destination}
           </div>
         </div>
@@ -145,6 +161,7 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
   const user = useCurrentUser()
   const revalidator = useRevalidator()
   const [view, setView] = React.useState<ToolView>("all")
+  const [categoryId, setCategoryId] = React.useState<number | null>(null)
   const [query, setQuery] = React.useState("")
   const [editor, setEditor] = React.useState<{ tool?: ToolItem } | null>(null)
   const [confirm, setConfirm] = React.useState<ConfirmDialogState>(null)
@@ -155,8 +172,16 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
   const views: ToolView[] = canManage
     ? ["all", "mine", "hidden"]
     : ["all", "mine"]
-  const results = filterTools(items, activeView, query)
-  const searching = Boolean(query.trim())
+  const categories = data?.categories ?? []
+  const categoryNames = new Map(categories.map(({ id, name }) => [id, name]))
+  const scopedItems = filterTools(items, activeView, "")
+  if (categories.length && scopedItems.some((item) => item.categoryId === 0)) {
+    categoryNames.set(0, t("pages.tools.uncategorized"))
+  }
+  const activeCategory =
+    categoryId !== null && categoryNames.has(categoryId) ? categoryId : null
+  const results = filterTools(scopedItems, activeView, query, activeCategory)
+  const searching = Boolean(query.trim()) || activeCategory !== null
 
   async function run(
     action: () => Promise<void>,
@@ -171,7 +196,18 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
       toast.success(message)
       await revalidator.revalidate()
     } catch (error) {
-      if (error instanceof ApiError && error.status === 404) {
+      if (error instanceof ApiError && error.status === 409) {
+        toast.error(t("pages.tools.categoryChanged"))
+        await revalidator.revalidate()
+      } else if (error instanceof ApiError && error.status === 412) {
+        toast.error(t("pages.tools.versionChanged"))
+        setEditor(null)
+        void revalidator.revalidate()
+      } else if (error instanceof ApiError && error.status === 413) {
+        toast.error(t("pages.tools.fileTooLarge"))
+      } else if (error instanceof ApiError && error.status === 400) {
+        toast.error(t("pages.tools.invalidInput"))
+      } else if (error instanceof ApiError && error.status === 404) {
         toast.error(t("pages.tools.unavailable"))
         setEditor(null)
         void revalidator.revalidate()
@@ -186,7 +222,12 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
   function confirmChange(tool: ToolItem, action: ModerationAction) {
     setConfirm({
       title: t(`pages.tools.${action}`),
-      description: t(`pages.tools.${action}Confirm`, { title: tool.title }),
+      description: t(
+        action === "remove" && tool.version > 0
+          ? "pages.tools.removeHosted"
+          : `pages.tools.${action}Confirm`,
+        { title: tool.title }
+      ),
       confirmText: t(`pages.tools.${action}`),
       onConfirm: () =>
         void run(
@@ -214,10 +255,12 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => setEditor({ tool })}>
-            <Pencil />
-            {t("pages.tools.edit")}
-          </DropdownMenuItem>
+          {(tool.mine || !tool.version) && (
+            <DropdownMenuItem onSelect={() => setEditor({ tool })}>
+              <Pencil />
+              {t(tool.version ? "pages.tools.editHosted" : "pages.tools.edit")}
+            </DropdownMenuItem>
+          )}
           {canManage && (
             <DropdownMenuItem
               onSelect={() =>
@@ -258,9 +301,18 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
             {t("pages.tools.share")}
           </Button>
         </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {t("pages.tools.subtitle")}
-        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+          <p>{t("pages.tools.subtitle")}</p>
+          {canManage && userCanAccessDashboard(user) && (
+            <Link
+              to="/dashboard/tool-categories"
+              className="inline-flex items-center gap-1 hover:text-primary"
+            >
+              <Settings2 className="size-4" />
+              {t("pages.tools.manageCategories")}
+            </Link>
+          )}
+        </div>
         {!data ? (
           <div
             role="alert"
@@ -320,10 +372,42 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
                 )}
               </div>
             </div>
+            {categories.length > 0 && (
+              <div
+                role="group"
+                aria-label={t("pages.tools.category")}
+                className="mt-4 flex flex-wrap gap-1.5 text-sm"
+              >
+                {[
+                  [null, t("pages.tools.allCategories")] as const,
+                  ...categoryNames,
+                ].map(([id, name]) => (
+                  <button
+                    key={id ?? "all"}
+                    type="button"
+                    aria-pressed={id === activeCategory}
+                    onClick={() => setCategoryId(id)}
+                    className={cn(
+                      "max-w-full rounded-md px-3 py-1.5 [overflow-wrap:anywhere] transition-colors",
+                      id === activeCategory
+                        ? "bg-primary/10 font-medium text-primary"
+                        : "text-muted-foreground hover:bg-card hover:text-foreground"
+                    )}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
             {results.length ? (
               <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {results.map((tool) => (
-                  <ToolCard key={tool.id} tool={tool} actions={actions(tool)} />
+                  <ToolCard
+                    key={tool.id}
+                    tool={tool}
+                    category={categoryNames.get(tool.categoryId)}
+                    actions={actions(tool)}
+                  />
                 ))}
               </div>
             ) : (
@@ -356,8 +440,18 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
                   )}
                 </h2>
                 {searching ? (
-                  <Button variant="link" onClick={() => setQuery("")}>
-                    {t("pages.tools.clear")}
+                  <Button
+                    variant="link"
+                    onClick={() => {
+                      setQuery("")
+                      setCategoryId(null)
+                    }}
+                  >
+                    {t(
+                      activeCategory === null
+                        ? "pages.tools.clear"
+                        : "pages.tools.resetFilters"
+                    )}
                   </Button>
                 ) : (
                   activeView !== "hidden" && (
@@ -374,17 +468,23 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
       {editor && (
         <ToolEditor
           tool={editor.tool}
+          categories={categories}
+          initialCategoryId={activeCategory}
           busy={busy}
           onClose={() => setEditor(null)}
-          onSave={(draft) =>
+          onSave={(draft, file) =>
             void run(
-              () => saveTool(draft, editor.tool?.id),
+              () =>
+                file || editor.tool?.version
+                  ? saveHostedTool(draft, file, editor.tool)
+                  : saveTool(draft, editor.tool?.id),
               t(editor.tool ? "pages.tools.saved" : "pages.tools.published"),
               () => {
                 if (!editor.tool) {
                   setView("mine")
                   setQuery("")
                 }
+                if (draft.categoryId !== activeCategory) setCategoryId(null)
                 setEditor(null)
               }
             )

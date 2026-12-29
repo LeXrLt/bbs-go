@@ -27,7 +27,7 @@ func ToolList(ctx *gin.Context) {
 	writeToolResponse(ctx, data, err)
 }
 
-func toolWriter(ctx *gin.Context) *models.User {
+func toolPublisher(ctx *gin.Context) *models.User {
 	user, err := common.CheckLogin(ctx)
 	if err != nil {
 		ginx.WriteJSON(ctx, err)
@@ -35,6 +35,14 @@ func toolWriter(ctx *gin.Context) *models.User {
 	}
 	if user.IsForbidden() {
 		ginx.WriteJSON(ctx, errs.ForbiddenError())
+		return nil
+	}
+	return user
+}
+
+func toolWriter(ctx *gin.Context) *models.User {
+	user := toolPublisher(ctx)
+	if user == nil {
 		return nil
 	}
 	if ctx.ContentType() != gin.MIMEJSON {
@@ -96,6 +104,10 @@ func writeToolResponse(ctx *gin.Context, data any, err error) {
 	switch {
 	case err == nil:
 		ginx.WriteJSON(ctx, data)
+	case errors.Is(err, services.ErrToolVersionChanged):
+		ginx.WriteHttpStatusJSON(ctx, http.StatusPreconditionFailed, err)
+	case errors.Is(err, services.ErrToolCategoryChanged):
+		ginx.WriteHttpStatusJSON(ctx, http.StatusConflict, err)
 	case errors.Is(err, services.ErrToolInvalid):
 		ginx.WriteHttpStatusJSON(ctx, http.StatusBadRequest, err)
 	case errors.Is(err, services.ErrToolForbidden):

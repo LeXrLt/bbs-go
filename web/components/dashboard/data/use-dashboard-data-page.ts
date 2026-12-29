@@ -366,7 +366,9 @@ export function useDashboardDataPage({
       setEditing(null)
       await load()
     } catch (err) {
-      setError(err instanceof Error ? err.message : messages.saveFailed)
+      setFormErrors({
+        _form: err instanceof Error ? err.message : messages.saveFailed,
+      })
     } finally {
       setSubmitting(false)
     }

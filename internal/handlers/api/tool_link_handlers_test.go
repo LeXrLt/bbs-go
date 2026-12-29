@@ -22,7 +22,10 @@ import (
 func setupTools(t *testing.T) *gorm.DB {
 	t.Helper()
 	db := setupDailyReviewHandlerTestDB(t)
-	if err := db.AutoMigrate(&models.User{}, &models.ToolLink{}); err != nil {
+	if err := db.AutoMigrate(&models.User{}, &models.ToolLink{}, &models.DictType{}, &models.Dict{}); err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Create(&models.DictType{Code: constants.ToolCategoryDictCode}).Error; err != nil {
 		t.Fatal(err)
 	}
 	old := idcodec.Instance
@@ -161,5 +164,74 @@ func TestToolDirectoryRequiresLoginAndValidInput(t *testing.T) {
 	}
 	if _, ok := permissions.FindByCode("dashboard.tool.manage"); !ok {
 		t.Fatal("moderation permission not registered")
+	}
+}
+
+func TestToolCategorySelectionAndVisibility(t *testing.T) {
+	db := setupTools(t)
+	author := &models.User{Model: models.Model{Id: 840}}
+	const draft = `{"title":"会议信息","summary":"跟踪会议","url":"/calendar"}`
+	list := func() services.ToolDirectory {
+		t.Helper()
+		page, err := services.ListTools(author)
+		if err != nil || len(page.Items) != 1 {
+			t.Fatalf("unexpected directory: %#v, %v", page, err)
+		}
+		return page
+	}
+	write := func(id, body string, wantStatus int) {
+		t.Helper()
+		handler := ToolCreate
+		if id != "" {
+			handler = ToolUpdate
+		}
+		w := toolRequest(author, handler, id, body)
+		if w.Code != wantStatus || responseSucceeded(w.Body.Bytes()) != (wantStatus == http.StatusOK) {
+			t.Fatalf("unexpected status %d: %s", w.Code, w.Body.String())
+		}
+	}
+	write("", draft, http.StatusOK)
+	item := list().Items[0]
+	if item.CategoryID != 0 {
+		t.Fatal("tool without a category must remain uncategorized")
+	}
+	var dict models.DictType
+	if err := db.Where("code = ?", constants.ToolCategoryDictCode).First(&dict).Error; err != nil {
+		t.Fatal(err)
+	}
+	entries := []models.Dict{
+		{Model: models.Model{Id: 10}, TypeId: dict.Id, Name: "日历", Value: "internal value"},
+		{Model: models.Model{Id: 11}, TypeId: dict.Id, Name: "停用", Status: 1},
+		{Model: models.Model{Id: 12}, TypeId: dict.Id + 1, Name: "其他字典"},
+	}
+	if err := db.Create(&entries).Error; err != nil {
+		t.Fatal(err)
+	}
+	page := list()
+	if len(page.Categories) != 1 || page.Categories[0].ID != 10 || page.Items[0].CategoryID != 0 {
+		t.Fatalf("unexpected options: %#v", page)
+	}
+	for _, value := range []string{"0", "-1", "11", "12", "888"} {
+		write("", strings.Replace(draft, "{", `{"categoryId":`+value+`,`, 1), http.StatusConflict)
+	}
+	write("", draft, http.StatusConflict)
+	assigned := strings.Replace(draft, "{", `{"categoryId":10,`, 1)
+	write(item.ID, assigned, http.StatusOK)
+	if list().Items[0].CategoryID != 10 {
+		t.Fatal("category change did not persist")
+	}
+	if err := services.SaveToolCategory(10, "市场日历", 1); err != nil {
+		t.Fatal(err)
+	}
+	if page := list(); len(page.Categories) != 0 || page.Items[0].CategoryID != 0 {
+		t.Fatalf("disabled category exposed: %#v", page)
+	}
+	write(item.ID, assigned, http.StatusConflict)
+	write(item.ID, draft, http.StatusOK)
+	if err := services.SaveToolCategory(10, "市场日历", 0); err != nil {
+		t.Fatal(err)
+	}
+	if page := list(); page.Items[0].CategoryID != 10 || page.Categories[0].Name != "市场日历" {
+		t.Fatal("renamed and restored category lost its links")
 	}
 }

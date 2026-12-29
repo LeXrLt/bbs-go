@@ -126,4 +126,6 @@ func init() {
 	register(25, "separate Kalshi morning and evening reports", migrate_kalshi_run_slots)
 	register(26, "add Truth Social posts and navigation", migrate_add_truth_posts)
 	register(27, "create member tool links", migrate_add_tool_links)
+	register(28, "add configurable tool categories", migrate_tool_categories)
+	register(29, "add hosted HTML tool versions", migrate_hosted_tools)
 }

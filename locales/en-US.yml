@@ -159,6 +159,13 @@ settings:
   invalid_format: "Invalid configuration format"
   invalid_site_logo_link: "Enter a site path starting with / or a valid HTTPS URL for the logo, or leave it blank."
 
+tool_category:
+  invalid: "Use 1–20 characters. All categories and Uncategorized are reserved."
+  duplicate: "That category name is already in use."
+  used: "Reassign the tools in this category first, or disable it instead."
+  changed: "The categories changed. Refresh and try again."
+  failed: "Could not manage tool categories. Please try again."
+
 admin:
   user_id_required: "userId is required"
   content_type_required: "Content format is required"

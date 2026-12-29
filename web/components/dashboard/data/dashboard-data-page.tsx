@@ -137,6 +137,7 @@ export function DashboardDataPage({
             ? t("dashboard.actions.edit")
             : t("dashboard.actions.create")
         }
+        description={visibleConfig.formDescription}
         fields={state.visibleFormFields}
         values={state.formValues}
         errors={state.formErrors}

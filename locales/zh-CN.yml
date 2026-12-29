@@ -159,6 +159,13 @@ settings:
   invalid_format: "配置数据格式错误"
   invalid_site_logo_link: "Logo 跳转地址请填写以 / 开头的站内路径或有效的 HTTPS 网址，也可留空。"
 
+tool_category:
+  invalid: "分类名须为 1 至 20 个字符，不能使用“全部分类”或“未分类”。"
+  duplicate: "该分类名称已存在，请换一个名称。"
+  used: "已有工具使用此分类，请先调整工具的分类，或改为停用。"
+  changed: "分类已变更，请刷新后重试。"
+  failed: "工具分类操作失败，请稍后重试。"
+
 admin:
   user_id_required: "请传入：userId"
   content_type_required: "请选择内容格式"

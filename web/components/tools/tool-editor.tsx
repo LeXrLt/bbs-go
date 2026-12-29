@@ -1,5 +1,5 @@
 import * as React from "react"
-import { LoaderCircle } from "lucide-react"
+import { FileCode2, Link2, LoaderCircle } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -12,23 +12,45 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import type { ToolDraft, ToolItem } from "@/lib/api/tools"
+import type { ToolCategory, ToolDraft, ToolItem } from "@/lib/api/tools"
 import { useI18n } from "@/lib/i18n/provider"
 import { siteDestination } from "@/lib/site"
+import { cn } from "@/lib/utils"
+
+import { ToolFileInput } from "./tool-file-input"
 
 export function ToolEditor({
   tool,
+  categories,
+  initialCategoryId,
   busy,
   onSave,
   onClose,
 }: {
   tool?: ToolItem
+  categories: ToolCategory[]
+  initialCategoryId: number | null
   busy: boolean
-  onSave: (draft: ToolDraft) => void
+  onSave: (draft: ToolDraft, file?: File) => void
   onClose: () => void
 }) {
   const { t } = useI18n()
+  const [hosted, setHosted] = React.useState(Boolean(tool?.version))
+  const [file, setFile] = React.useState<File>()
+  const needsFile = hosted && !tool && !file
+  const [categoryId, setCategoryId] = React.useState(
+    tool?.categoryId ?? initialCategoryId ?? 0
+  )
+  const selected = categories.find((category) => category.id === categoryId)
+  const invalidCategory = categories.length > 0 && !selected
   const [title, setTitle] = React.useState(tool?.title ?? "")
   const [url, setUrl] = React.useState(tool?.url ?? "")
   const [summary, setSummary] = React.useState(tool?.summary ?? "")
@@ -41,8 +63,23 @@ export function ToolEditor({
   function submit(event: React.FormEvent) {
     event.preventDefault()
     setAttempted(true)
-    if (busy || invalidUrl || !validTitle || !validSummary) return
-    onSave({ title: title.trim(), url: url.trim(), summary: summary.trim() })
+    if (
+      busy ||
+      (hosted ? needsFile : invalidUrl) ||
+      invalidCategory ||
+      !validTitle ||
+      !validSummary
+    )
+      return
+    onSave(
+      {
+        categoryId: selected?.id ?? 0,
+        title: title.trim(),
+        url: hosted ? "" : url.trim(),
+        summary: summary.trim(),
+      },
+      hosted ? file : undefined
+    )
   }
 
   return (
@@ -62,11 +99,50 @@ export function ToolEditor({
           </DialogTitle>
           <DialogDescription>
             {t(
-              tool?.hidden ? "pages.tools.hiddenHint" : "pages.tools.editorHint"
+              tool?.hidden
+                ? "pages.tools.hiddenHint"
+                : hosted
+                  ? "pages.tools.htmlHint"
+                  : "pages.tools.editorHint"
             )}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={submit} className="grid min-w-0 gap-5" noValidate>
+          {!tool && (
+            <div
+              role="group"
+              aria-label={t("pages.tools.method")}
+              className="flex gap-1 rounded-lg bg-muted p-1"
+            >
+              {[false, true].map((upload) => (
+                <button
+                  type="button"
+                  key={String(upload)}
+                  disabled={busy}
+                  aria-pressed={hosted === upload}
+                  className={cn(
+                    "flex flex-1 items-center justify-center gap-2 rounded-md px-2 py-2 font-medium transition-colors",
+                    hosted === upload
+                      ? "bg-background text-foreground shadow-sm"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                  onClick={() => {
+                    setHosted(upload)
+                    setAttempted(false)
+                  }}
+                >
+                  {upload ? (
+                    <FileCode2 className="size-4" />
+                  ) : (
+                    <Link2 className="size-4" />
+                  )}
+                  {t(
+                    upload ? "pages.tools.uploadHTML" : "pages.tools.linkMode"
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="tool-name">
@@ -91,34 +167,81 @@ export function ToolEditor({
               </p>
             )}
           </div>
-          <div className="grid gap-2">
-            <Label htmlFor="tool-url">
-              {t("pages.tools.url")} <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              required
-              id="tool-url"
-              value={url}
-              inputMode="url"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              placeholder="https://…"
-              onChange={(e) => setUrl(e.target.value)}
-              aria-invalid={attempted && invalidUrl}
-              aria-describedby="tool-url-hint"
+          {categories.length > 0 && (
+            <div className="grid min-w-0 gap-2">
+              <Label htmlFor="tool-category">
+                {t("pages.tools.category")}{" "}
+                <span className="text-destructive">*</span>
+              </Label>
+              <Select
+                value={selected ? String(selected.id) : ""}
+                onValueChange={(value) => setCategoryId(Number(value))}
+                required
+              >
+                <SelectTrigger
+                  id="tool-category"
+                  className="w-full min-w-0"
+                  aria-invalid={attempted && invalidCategory}
+                >
+                  <SelectValue placeholder={t("pages.tools.chooseCategory")} />
+                </SelectTrigger>
+                <SelectContent
+                  position="popper"
+                  className="w-(--radix-select-trigger-width)"
+                >
+                  {categories.map((category) => (
+                    <SelectItem key={category.id} value={String(category.id)}>
+                      {category.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {attempted && invalidCategory && (
+                <p role="alert" className="text-xs text-destructive">
+                  {t("pages.tools.chooseCategory")}
+                </p>
+              )}
+            </div>
+          )}
+          {hosted ? (
+            <ToolFileInput
+              file={file}
+              version={tool?.version ?? 0}
+              busy={busy}
+              requiredError={attempted && needsFile}
+              onChange={setFile}
             />
-            <p
-              id="tool-url-hint"
-              className={
-                attempted && invalidUrl
-                  ? "text-xs text-destructive"
-                  : "text-xs text-muted-foreground"
-              }
-            >
-              {t("pages.tools.urlHint")}
-            </p>
-          </div>
+          ) : (
+            <div className="grid gap-2">
+              <Label htmlFor="tool-url">
+                {t("pages.tools.url")}{" "}
+                <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                required
+                id="tool-url"
+                value={url}
+                inputMode="url"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                placeholder="https://…"
+                onChange={(e) => setUrl(e.target.value)}
+                aria-invalid={attempted && invalidUrl}
+                aria-describedby="tool-url-hint"
+              />
+              <p
+                id="tool-url-hint"
+                className={
+                  attempted && invalidUrl
+                    ? "text-xs text-destructive"
+                    : "text-xs text-muted-foreground"
+                }
+              >
+                {t("pages.tools.urlHint")}
+              </p>
+            </div>
+          )}
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
               <Label htmlFor="tool-summary">
@@ -155,7 +278,13 @@ export function ToolEditor({
             </Button>
             <Button type="submit" disabled={busy}>
               {busy && <LoaderCircle className="animate-spin" />}
-              {t(tool ? "pages.tools.save" : "pages.tools.publish")}
+              {t(
+                tool
+                  ? hosted && file
+                    ? "pages.tools.publishVersion"
+                    : "pages.tools.save"
+                  : "pages.tools.publish"
+              )}
             </Button>
           </DialogFooter>
         </form>
