@@ -6,6 +6,7 @@ import {
   Building2Icon,
   CalendarDaysIcon,
   ChartNoAxesCombinedIcon,
+  ChartPieIcon,
   ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -27,12 +28,13 @@ import { MainShell } from "@/components/layout/main-shell"
 import { TopicsNavContent } from "@/components/topic/topics-nav-content"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import type {
-  DailyReviewDashboard,
-  DailyReviewDates,
-  DailyReviewKind,
-  DailyReviewReport,
-  DailyReviewSection,
+import {
+  DAILY_REVIEW_KINDS,
+  type DailyReviewDashboard,
+  type DailyReviewDates,
+  type DailyReviewKind,
+  type DailyReviewReport,
+  type DailyReviewSection,
 } from "@/lib/api/daily-review"
 import type { Category } from "@/lib/api/types"
 import {
@@ -68,6 +70,7 @@ const iconByKind = {
   focus: Building2Icon,
   buybacks: RotateCcwIcon,
   shorts: ActivityIcon,
+  prosus: ChartPieIcon,
 } satisfies Record<DailyReviewKind, React.ComponentType<{ className?: string }>>
 
 interface AnnouncementField {
@@ -177,10 +180,22 @@ function parseFocusHtml(html: string): ParsedFocusReview | null {
   return { introHtml: introNodes.join(""), entries }
 }
 
-function prepareTableHtml(html: string) {
+function prepareTableHtml(html: string, hasProsusMetrics: boolean) {
   if (typeof DOMParser === "undefined") return null
 
   const document = new DOMParser().parseFromString(html, "text/html")
+  if (hasProsusMetrics) {
+    // The two values are already displayed in the section's summary cards.
+    const heading = document.body.querySelector("h2")
+    const table = heading?.nextElementSibling
+    if (
+      heading?.textContent?.trim() === "核心指标" &&
+      table?.tagName === "TABLE"
+    ) {
+      heading.remove()
+      table.remove()
+    }
+  }
   for (const table of Array.from(document.body.querySelectorAll("table"))) {
     table.classList.add("daily-review-data-table")
     const wrapper = document.createElement("div")
@@ -284,15 +299,17 @@ function parseAnnouncementHtml(html: string): ParsedAnnouncements | null {
 function TableReviewContent({
   html,
   kind,
+  hasProsusMetrics,
 }: {
   html: string
   kind: Exclude<DailyReviewKind, "focus" | "announcements">
+  hasProsusMetrics: boolean
 }) {
   const [preparedHtml, setPreparedHtml] = React.useState<string>()
 
   React.useEffect(() => {
-    setPreparedHtml(prepareTableHtml(html) || html)
-  }, [html])
+    setPreparedHtml(prepareTableHtml(html, hasProsusMetrics) || html)
+  }, [html, hasProsusMetrics])
 
   return (
     <HtmlImagePreview
@@ -818,10 +835,12 @@ function DailyReviewSectionPanel({
   section,
   detail,
   index,
+  total,
 }: {
   section: DailyReviewSection
   detail?: DailyReviewDetailState
   index: number
+  total: number
 }) {
   const { locale, t } = useI18n()
   const Icon = iconByKind[section.kind]
@@ -838,7 +857,8 @@ function DailyReviewSectionPanel({
       <header className="daily-review-section-header">
         <div className="min-w-0">
           <p className="daily-review-section-kicker">
-            {String(index + 1).padStart(2, "0")} / 06
+            {String(index + 1).padStart(2, "0")} /{" "}
+            {String(total).padStart(2, "0")}
           </p>
           <div className="mt-1.5 flex min-w-0 items-center gap-2.5">
             <span className="daily-review-section-icon" aria-hidden="true">
@@ -872,7 +892,9 @@ function DailyReviewSectionPanel({
       </header>
 
       {metrics.length ? (
-        <div className="daily-review-metrics">
+        <div
+          className={`daily-review-metrics daily-review-metrics-${section.kind}`}
+        >
           {metrics.map((metric) => (
             <div
               key={`${metric.label}-${metric.value}`}
@@ -904,6 +926,9 @@ function DailyReviewSectionPanel({
               <TableReviewContent
                 html={report.content_html}
                 kind={section.kind}
+                hasProsusMetrics={
+                  section.kind === "prosus" && report.metrics?.length === 2
+                }
               />
             )}
             <footer className="daily-review-section-footer">
@@ -964,7 +989,8 @@ export function DailyReviewPage({ data }: { data: DailyReviewRouteData }) {
                 <span className="daily-review-coverage-dot" />
                 {t("pages.dailyReview.coverage", {
                   updated: updatedSections,
-                  total: data.dashboard.sections.length || 6,
+                  total:
+                    data.dashboard.sections.length || DAILY_REVIEW_KINDS.length,
                 })}
                 {loading ? (
                   <RefreshCwIcon
@@ -1079,6 +1105,7 @@ export function DailyReviewPage({ data }: { data: DailyReviewRouteData }) {
                     section={section}
                     detail={data.details[section.kind]}
                     index={index}
+                    total={data.dashboard.sections.length}
                   />
                 ))}
               </div>

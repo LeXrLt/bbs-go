@@ -16,7 +16,7 @@ import (
 )
 
 func TestDailyReviewTypesUseStableDisplayOrder(t *testing.T) {
-	want := []string{"focus", "shareholding", "announcements", "movers", "buybacks", "shorts"}
+	want := []string{"focus", "shareholding", "announcements", "movers", "buybacks", "shorts", "prosus"}
 	types := DailyReviewService.Types()
 	if len(types) != len(want) {
 		t.Fatalf("types length = %d, want %d", len(types), len(want))
@@ -189,7 +189,7 @@ func TestDailyReviewDashboardKeepsMissingSectionsPending(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load dashboard: %v", err)
 	}
-	if len(dashboard.Sections) != 6 {
+	if len(dashboard.Sections) != len(DailyReviewService.Types()) {
 		t.Fatalf("sections length = %d", len(dashboard.Sections))
 	}
 	for i, section := range dashboard.Sections {
@@ -224,6 +224,31 @@ func TestDailyReviewSummaryCountsParsedMarkdownTables(t *testing.T) {
 `)
 	if len(summary.Metrics) != 2 || summary.Metrics[0].Value != "2" || summary.Metrics[1].Value != "1" {
 		t.Fatalf("unexpected metrics: %#v", summary.Metrics)
+	}
+}
+
+func TestProsusSummaryKeepsPendingValuesAndIgnoresOtherTables(t *testing.T) {
+	content := `# Prosus 跟踪
+
+## 核心指标
+
+| 指标 | 数值 |
+| --- | --- |
+| 上周回购（USD） | 待披露 |
+| NAV Discount | 待配对 |
+
+## 最近公告
+
+| 开始 | 结束 |
+| --- | --- |
+| A | B |
+`
+	summary := buildDailyReviewSummary("prosus", content)
+	if summary.NoItems || len(summary.Metrics) != 2 || summary.Metrics[0].Value != "待披露" || summary.Metrics[1].Value != "待配对" {
+		t.Fatalf("unexpected Prosus metrics: %#v", summary)
+	}
+	if len(buildDailyReviewSummary("prosus", strings.Replace(content, "NAV Discount", "其他", 1)).Metrics) != 0 {
+		t.Fatal("nonstandard table should remain in the report body")
 	}
 }
 

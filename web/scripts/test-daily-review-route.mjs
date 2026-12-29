@@ -42,12 +42,15 @@ assert.match(
 assert.deepEqual(
   Array.from(
     apiSource.matchAll(
-      /"(shareholding|announcements|movers|focus|buybacks|shorts)"/g
+      /"(shareholding|announcements|movers|focus|buybacks|shorts|prosus)"/g
     ),
     (match) => match[1]
   ),
-  ["focus", "shareholding", "announcements", "movers", "buybacks", "shorts"]
+  ["focus", "shareholding", "announcements", "movers", "buybacks", "shorts", "prosus"]
 )
+assert.match(pageSource, /prosus: ChartPieIcon/)
+assert.match(pageSource, /total=\{data\.dashboard\.sections\.length\}/)
+assert.match(pageSource, /String\(total\)\.padStart/)
 assert.match(pageSource, /data\.dashboard\.sections\.map/)
 assert.match(pageSource, /dailyReviewSearchParams/)
 assert.match(
@@ -95,4 +98,4 @@ assert.match(dateSource, /const defaultDate = addDailyReviewDays\(today, -1\)/)
 assert.match(dateSource, /value : defaultDate/)
 assert.match(dateSource, /next\.set\("date", query\.date\)/)
 
-console.log("daily review route, date, and six-section contracts passed")
+console.log("daily review route, date, and seven-section contracts passed")
