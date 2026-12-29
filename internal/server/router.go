@@ -216,6 +216,13 @@ func registerAPIRoutes(group *gin.RouterGroup) {
 	linkGroup.GET("/list", apiHandlers.LinkList)
 	linkGroup.GET("/top_links", apiHandlers.LinkTopLinks)
 
+	tools := group.Group("/tools")
+	tools.GET("", apiHandlers.ToolList)
+	tools.POST("/create", apiHandlers.ToolCreate)
+	tools.POST("/update/:id", apiHandlers.ToolUpdate)
+	tools.POST("/delete/:id", apiHandlers.ToolRemove)
+	tools.POST("/visibility/:id", apiHandlers.ToolVisibility)
+
 	captchaGroup := group.Group("/captcha")
 	captchaGroup.GET("/request", apiHandlers.CaptchaRequest)
 	captchaGroup.GET("/verify", apiHandlers.CaptchaVerify)

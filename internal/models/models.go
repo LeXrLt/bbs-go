@@ -11,7 +11,7 @@ var Models = []interface{}{
 	&UserRole{}, &Role{}, &Permission{}, &RolePermission{}, &DictType{}, &Dict{},
 
 	&User{}, &UserToken{}, &ThirdUser{}, &Tag{}, &Article{}, &ArticleTag{}, &Comment{}, &Favorite{}, &Topic{}, &TopicVisibleEvent{}, &TopicRead{}, &TopicUnreadBaseline{}, &Category{},
-	&TopicTag{}, &UserLike{}, &Message{}, &SysConfig{}, &Link{},
+	&TopicTag{}, &UserLike{}, &Message{}, &SysConfig{}, &Link{}, &ToolLink{},
 	&TaskConfig{}, &UserTaskEvent{}, &UserTaskLog{},
 	&Badge{}, &UserBadge{},
 	&LevelConfig{},
@@ -423,6 +423,18 @@ type Link struct {
 	SortNo     int    `gorm:"type:int;index:idx_link_sort_no" json:"sortNo" form:"sortNo"` // 排序编号
 	Status     int    `gorm:"type:int;not null" json:"status" form:"status"`               // 状态
 	CreateTime int64  `gorm:"not null" json:"createTime" form:"createTime"`                // 创建时间
+}
+
+// ToolLink is a member's shared tool, separate from site-wide friend links.
+type ToolLink struct {
+	Model
+	UserId     int64  `gorm:"not null;index"`
+	Title      string `gorm:"not null;size:30"`
+	Url        string `gorm:"not null;type:text"`
+	Summary    string `gorm:"not null;size:100"`
+	Hidden     bool   `gorm:"not null;default:false"`
+	CreateTime int64  `gorm:"not null"`
+	UpdateTime int64  `gorm:"not null;index"`
 }
 
 // TaskConfig 任务配置

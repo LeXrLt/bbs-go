@@ -57,9 +57,12 @@ export function safeRedirect(path: string | undefined, fallback = "/") {
 
 // Empty means home; null signals an invalid destination to the settings form.
 export function siteLogoHref(value?: string): string | null {
-  const link = value?.trim()
-  if (!link) return "/"
-  if (/[\s\\\p{Cc}]/u.test(link)) return null
+  return value?.trim() ? siteDestination(value) : "/"
+}
+
+export function siteDestination(value: string): string | null {
+  const link = value.trim()
+  if (!link || /[\s\\\p{Cc}]/u.test(link)) return null
 
   try {
     if (link.startsWith("/")) {
