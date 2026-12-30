@@ -10,8 +10,19 @@ export type ToolDraft = {
   categoryId: number
 }
 
+export type HostedToolUpload =
+  | { kind: "html" | "zip"; file: File; filename: string; size: number }
+  | {
+      kind: "folder"
+      files: File[]
+      paths: string[]
+      filename: string
+      size: number
+    }
+
 export interface ToolItem extends ToolDraft {
   version: number
+  artifactType: "link" | "html" | "bundle" | string
   id: string
   author: Pick<UserSummary, "id" | "nickname" | "avatar">
   mine: boolean
@@ -59,6 +70,8 @@ export function setToolHidden(id: string, hidden: boolean) {
 export interface HostedTool {
   title: string
   html: string
+  artifactType: "html" | "bundle" | string
+  entryPath?: string
   version: number
   latest: number
   hidden: boolean
@@ -70,24 +83,39 @@ export interface HostedTool {
   }[]
 }
 
-export function saveHostedTool(draft: ToolDraft, file?: File, tool?: ToolItem) {
+export function saveHostedTool(
+  draft: ToolDraft,
+  upload?: HostedToolUpload,
+  tool?: ToolItem
+) {
   const meta = {
     ...draft,
     url: "",
-    filename: file?.name ?? "",
+    filename: upload?.filename ?? "",
     version: tool?.version ?? 0,
+    ...(upload && {
+      artifactType: upload.kind === "html" ? "html" : "bundle",
+    }),
   }
-  return apiFetch<void>(
-    tool ? `/api/tools/html/${encodeURIComponent(tool.id)}` : "/api/tools/html",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/octet-stream",
-        "X-Tool-Metadata": encodeURIComponent(JSON.stringify(meta)),
-      },
-      body: file,
-    }
-  )
+  const path = tool
+    ? `/api/tools/html/${encodeURIComponent(tool.id)}`
+    : "/api/tools/html"
+  if (upload?.kind === "folder") {
+    const form = new FormData()
+    form.append("metadata", JSON.stringify(meta))
+    form.append("paths", JSON.stringify(upload.paths))
+    upload.files.forEach((file) => form.append("files", file))
+    return apiFetch<void>(path, { method: "POST", body: form })
+  }
+  return apiFetch<void>(path, {
+    method: "POST",
+    headers: {
+      "Content-Type":
+        upload?.kind === "zip" ? "application/zip" : "application/octet-stream",
+      "X-Tool-Metadata": encodeURIComponent(JSON.stringify(meta)),
+    },
+    body: upload?.file,
+  })
 }
 
 export function getHostedTool(

@@ -472,11 +472,11 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
           initialCategoryId={activeCategory}
           busy={busy}
           onClose={() => setEditor(null)}
-          onSave={(draft, file) =>
+          onSave={(draft, upload) =>
             void run(
               () =>
-                file || editor.tool?.version
-                  ? saveHostedTool(draft, file, editor.tool)
+                upload || editor.tool?.version
+                  ? saveHostedTool(draft, upload, editor.tool)
                   : saveTool(draft, editor.tool?.id),
               t(editor.tool ? "pages.tools.saved" : "pages.tools.published"),
               () => {

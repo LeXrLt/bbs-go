@@ -20,7 +20,12 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
-import type { ToolCategory, ToolDraft, ToolItem } from "@/lib/api/tools"
+import type {
+  HostedToolUpload,
+  ToolCategory,
+  ToolDraft,
+  ToolItem,
+} from "@/lib/api/tools"
 import { useI18n } from "@/lib/i18n/provider"
 import { siteDestination } from "@/lib/site"
 import { cn } from "@/lib/utils"
@@ -39,13 +44,13 @@ export function ToolEditor({
   categories: ToolCategory[]
   initialCategoryId: number | null
   busy: boolean
-  onSave: (draft: ToolDraft, file?: File) => void
+  onSave: (draft: ToolDraft, upload?: HostedToolUpload) => void
   onClose: () => void
 }) {
   const { t } = useI18n()
   const [hosted, setHosted] = React.useState(Boolean(tool?.version))
-  const [file, setFile] = React.useState<File>()
-  const needsFile = hosted && !tool && !file
+  const [upload, setUpload] = React.useState<HostedToolUpload>()
+  const needsFile = hosted && !tool && !upload
   const [categoryId, setCategoryId] = React.useState(
     tool?.categoryId ?? initialCategoryId ?? 0
   )
@@ -78,7 +83,7 @@ export function ToolEditor({
         url: hosted ? "" : url.trim(),
         summary: summary.trim(),
       },
-      hosted ? file : undefined
+      hosted ? upload : undefined
     )
   }
 
@@ -102,7 +107,7 @@ export function ToolEditor({
               tool?.hidden
                 ? "pages.tools.hiddenHint"
                 : hosted
-                  ? "pages.tools.htmlHint"
+                  ? "pages.tools.hostedHint"
                   : "pages.tools.editorHint"
             )}
           </DialogDescription>
@@ -205,11 +210,12 @@ export function ToolEditor({
           )}
           {hosted ? (
             <ToolFileInput
-              file={file}
+              upload={upload}
+              initialMode={tool?.artifactType === "bundle" ? "bundle" : "html"}
               version={tool?.version ?? 0}
               busy={busy}
               requiredError={attempted && needsFile}
-              onChange={setFile}
+              onChange={setUpload}
             />
           ) : (
             <div className="grid gap-2">
@@ -280,7 +286,7 @@ export function ToolEditor({
               {busy && <LoaderCircle className="animate-spin" />}
               {t(
                 tool
-                  ? hosted && file
+                  ? hosted && upload
                     ? "pages.tools.publishVersion"
                     : "pages.tools.save"
                   : "pages.tools.publish"

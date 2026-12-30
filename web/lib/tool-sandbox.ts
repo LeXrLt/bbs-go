@@ -1,4 +1,7 @@
 export const maxToolBytes = 10 * 1024 * 1024
+export const maxToolBundleUploadBytes = 20 * 1024 * 1024
+export const maxToolBundleUnpackedBytes = 50 * 1024 * 1024
+export const maxToolBundleFiles = 500
 
 // The trusted outer document owns the frame-src restriction. A policy on
 // the tool alone would not prevent it navigating its own frame to a URL.
