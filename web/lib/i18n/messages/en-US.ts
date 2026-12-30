@@ -774,10 +774,12 @@ const enUS = {
       },
       toolCategories: {
         title: "Tool categories",
-        description: "Once categories are enabled, members must choose one when sharing. Disabling a category temporarily shows its tools as Uncategorized. Only empty categories can be deleted.",
+        description:
+          "Once categories are enabled, members must choose one when sharing. Disabling a category temporarily shows its tools as Uncategorized. Only empty categories can be deleted.",
         name: "Category name",
         count: "Tools",
-        formHint: "Use up to 20 characters. Members can select enabled categories when sharing tools.",
+        formHint:
+          "Use up to 20 characters. Members can select enabled categories when sharing tools.",
       },
       links: {
         title: "Community Links",
@@ -1012,7 +1014,8 @@ const enUS = {
     topicManageMenu: {
       edit: "Edit",
       withdraw: "Withdraw",
-      confirmWithdraw: "This post will be hidden until you edit and republish it. Its link and interactions will be retained. Withdraw it?",
+      confirmWithdraw:
+        "This post will be hidden until you edit and republish it. Its link and interactions will be retained. Withdraw it?",
       delete: "Delete",
       recommend: "Feature",
       cancelRecommend: "Unfeature",
@@ -1495,24 +1498,44 @@ const enUS = {
       method: "Publishing method",
       linkMode: "Share a link",
       uploadHTML: "Upload HTML",
-      htmlHint: "Signed-in members can view the source. Do not include secrets or sensitive data.",
-      fileHint: "Upload one self-contained page. Inline scripts, styles and data. External resources and network requests are not supported.",
-      versionHint: "Leave empty to edit details only. The address stays the same. View the last five versions on the tool page.",
+      uploadBundle: "Upload ZIP / folder",
+      hostedHint:
+        "Upload one HTML file or a web ZIP/folder containing index.html. Signed-in members can view the source. Do not include secrets or sensitive data.",
+      htmlHint:
+        "Signed-in members can view the source. Do not include secrets or sensitive data.",
+      fileHint:
+        "A single HTML file must inline its styles, scripts and data. External resources and network requests are not supported.",
+      bundleHint:
+        "The ZIP or folder must contain index.html. CSS, JavaScript and images are hosted together. localhost, Python and Node backends are not supported.",
+      versionHint:
+        "Leave empty to edit details only. The address stays the same. View the last five versions on the tool page.",
       currentVersion: "Current v{version}",
       htmlFile: "HTML file",
-      chooseFile: "Choose a file or drop it here",
+      hostedFile: "Web files",
+      bundleFile: "Web ZIP",
+      chooseFile: "Choose or drop an HTML file",
+      chooseZip: "Choose a ZIP file",
+      chooseFolder: "Choose a web folder",
+      folderHint:
+        "Choose the folder containing index.html · up to 50 MB unpacked",
       replaceFile: "Upload a new version (optional)",
       preview: "Preview",
-      previewHint: "Local preview only. The published tool uses the same sandbox restrictions.",
+      previewHint:
+        "Local preview only. The published tool uses the same sandbox restrictions.",
       clearFile: "Remove file",
-      fileInvalid: "Choose a single non-empty UTF-8 HTML file up to 10 MB.",
-      fileRequired: "Choose an HTML file first.",
+      fileInvalid:
+        "Choose a valid HTML file, ZIP, or web folder. Files are limited to 10 MB, ZIPs to 20 MB.",
+      fileRequired: "Choose an HTML file, ZIP, or web folder first.",
       editHosted: "Edit or update version",
       publishVersion: "Publish update",
-      removeHosted: "Delete “{title}” and all its versions? The shared link will stop working. This cannot be undone.",
-      versionChanged: "A newer version is available. Reopen the editor before saving.",
-      fileTooLarge: "File exceeds the upload limit. Use a file up to 10 MB or contact an administrator.",
-      invalidInput: "Check your entries. Uploaded files must be valid UTF-8 HTML.",
+      removeHosted:
+        "Delete “{title}” and all its versions? The shared link will stop working. This cannot be undone.",
+      versionChanged:
+        "A newer version is available. Reopen the editor before saving.",
+      fileTooLarge:
+        "File exceeds the upload limit. Use a file up to 10 MB or contact an administrator.",
+      invalidInput:
+        "Check your entries. Uploaded files must be valid UTF-8 HTML.",
       fullscreen: "Full screen",
       exitFullscreen: "Exit full screen",
       copy: "Copy permanent link (opens latest version)",
@@ -1522,13 +1545,17 @@ const enUS = {
       latest: "Latest",
       loading: "Loading tool",
       safety: "Member tool · Never enter passwords",
-      openFailed: "Unable to open this tool. It may be hidden, the version expired, or you may not have access.",
-      editorHint: "All signed-in members can see this link. Do not include passwords or access tokens.",
-      hiddenHint: "This tool is hidden. Saving changes will not relist it. Please contact a moderator.",
+      openFailed:
+        "Unable to open this tool. It may be hidden, the version expired, or you may not have access.",
+      editorHint:
+        "All signed-in members can see this link. Do not include passwords or access tokens.",
+      hiddenHint:
+        "This tool is hidden. Saving changes will not relist it. Please contact a moderator.",
       name: "Tool name",
       category: "Tool category",
       chooseCategory: "Choose a category",
-      categoryChanged: "Categories changed. Check your selection and try again.",
+      categoryChanged:
+        "Categories changed. Check your selection and try again.",
       allCategories: "All categories",
       uncategorized: "Uncategorized",
       manageCategories: "Manage categories",
@@ -1536,7 +1563,8 @@ const enUS = {
       nameHint: "e.g. Earnings calendar",
       invalidName: "Enter a name of 1–30 characters.",
       url: "Tool link",
-      urlHint: "Use an HTTPS URL or a site path starting with /, such as /calendar.",
+      urlHint:
+        "Use an HTTPS URL or a site path starting with /, such as /calendar.",
       summary: "Description",
       summaryHint: "What does this tool help people do?",
       invalidSummary: "Enter a description of 1–100 characters.",
@@ -1554,20 +1582,29 @@ const enUS = {
       search: "Search tools, descriptions or authors",
       clear: "Clear search",
       noMatch: "No matching tools",
-      empty: { all: "No tools shared yet", mine: "You haven't shared any tools yet", hidden: "No hidden tools" },
-      emptyHint: "Select “Share a tool” to add a link or upload a standalone HTML file.",
+      empty: {
+        all: "No tools shared yet",
+        mine: "You haven't shared any tools yet",
+        hidden: "No hidden tools",
+      },
+      emptyHint:
+        "Select “Share a tool” to add a link or upload a standalone HTML file.",
       remove: "Delete tool",
-      removeConfirm: "Delete “{title}”? This cannot be undone and won't affect the original site.",
+      removeConfirm:
+        "Delete “{title}”? This cannot be undone and won't affect the original site.",
       removeDone: "Tool deleted",
       hide: "Hide tool",
-      hideConfirm: "Hide “{title}”? Only its author and moderators will be able to see it.",
+      hideConfirm:
+        "Hide “{title}”? Only its author and moderators will be able to see it.",
       hideDone: "Tool hidden",
       restore: "Relist tool",
-      restoreConfirm: "Relisting “{title}” will make it visible to all signed-in members.",
+      restoreConfirm:
+        "Relisting “{title}” will make it visible to all signed-in members.",
       restoreDone: "Tool relisted",
       unavailable: "This tool no longer exists or you no longer have access.",
       loadError: "Unable to load the tool directory.",
-      failed: "Action failed. Check your sign-in, permissions and input, then try again.",
+      failed:
+        "Action failed. Check your sign-in, permissions and input, then try again.",
       retry: "Retry",
     },
     dailyReview: {

@@ -756,7 +756,8 @@ const zhCN = {
       },
       toolCategories: {
         title: "工具分类",
-        description: "新增分类后，成员分享工具时须选择一个分类。停用后，原有工具暂时显示为“未分类”，重新启用即可恢复。仅可删除没有工具的分类。",
+        description:
+          "新增分类后，成员分享工具时须选择一个分类。停用后，原有工具暂时显示为“未分类”，重新启用即可恢复。仅可删除没有工具的分类。",
         name: "分类名称",
         count: "工具数",
         formHint: "分类名称最多 20 个字。启用后，成员就能在分享工具时选择它。",
@@ -992,7 +993,8 @@ const zhCN = {
     topicManageMenu: {
       edit: "修改",
       withdraw: "撤回",
-      confirmWithdraw: "撤回后帖子将暂时不可见，您可以重新编辑并发布。原链接和互动记录会保留。确定撤回吗？",
+      confirmWithdraw:
+        "撤回后帖子将暂时不可见，您可以重新编辑并发布。原链接和互动记录会保留。确定撤回吗？",
       delete: "删除",
       recommend: "推荐",
       cancelRecommend: "取消推荐",
@@ -1466,21 +1468,35 @@ const zhCN = {
       method: "发布方式",
       linkMode: "分享链接",
       uploadHTML: "上传 HTML",
+      uploadBundle: "上传 ZIP / 文件夹",
+      hostedHint:
+        "支持单个 HTML 或包含 index.html 的网页 ZIP / 文件夹。发布后所有登录成员均可查看源码，请勿包含密钥或敏感数据。",
       htmlHint: "发布后所有登录成员均可查看源码，请勿包含密钥或敏感数据。",
-      fileHint: "仅支持单个独立网页。请内嵌样式、脚本和数据，不支持外部资源或联网请求。",
-      versionHint: "不选文件只修改介绍。上传后原链接不变，保留最近 5 个版本，可在工具页查看。",
+      fileHint:
+        "单个 HTML 需要内嵌样式、脚本和数据，不支持外部资源或联网请求。",
+      bundleHint:
+        "ZIP 或文件夹必须包含 index.html，CSS、JavaScript、图片等相对路径文件会一起托管。不能运行 localhost、Python 或 Node 后端。",
+      versionHint:
+        "不选文件只修改介绍。上传后原链接不变，保留最近 5 个版本，可在工具页查看。",
       currentVersion: "当前 v{version}",
       htmlFile: "HTML 文件",
-      chooseFile: "点击选择或拖入文件",
+      hostedFile: "网页文件",
+      bundleFile: "网页 ZIP",
+      chooseFile: "点击选择或拖入 HTML",
+      chooseZip: "选择 ZIP 文件",
+      chooseFolder: "选择网页文件夹",
+      folderHint: "选择包含 index.html 的整个文件夹 · 解压后 ≤ 50 MB",
       replaceFile: "上传新版本（可选）",
       preview: "预览",
       previewHint: "仅在本机预览，尚未上传。发布后使用相同的沙箱限制。",
       clearFile: "移除文件",
-      fileInvalid: "请选择单个非空的 UTF-8 HTML 文件，大小不超过 10 MB。",
-      fileRequired: "请先选择 HTML 文件。",
+      fileInvalid:
+        "请选择有效的 HTML、ZIP 或网页文件夹。单个文件不超过 10 MB，ZIP 不超过 20 MB。",
+      fileRequired: "请先选择 HTML、ZIP 或网页文件夹。",
       editHosted: "编辑 / 更新版本",
       publishVersion: "发布新版本",
-      removeHosted: "删除「{title}」将同时删除所有版本，原链接将失效。此操作无法撤销。",
+      removeHosted:
+        "删除「{title}」将同时删除所有版本，原链接将失效。此操作无法撤销。",
       versionChanged: "工具已有新版本，请重新打开编辑窗口后再提交。",
       fileTooLarge: "文件超出上传限制，请使用不超过 10 MB 的文件或联系管理员。",
       invalidInput: "请检查填写内容。上传的文件必须是有效的 UTF-8 HTML。",
@@ -1525,7 +1541,11 @@ const zhCN = {
       search: "搜索工具名称、功能或分享人",
       clear: "清空搜索",
       noMatch: "没有匹配的工具",
-      empty: { all: "还没有人分享工具", mine: "你还没有分享工具", hidden: "没有已下架的工具" },
+      empty: {
+        all: "还没有人分享工具",
+        mine: "你还没有分享工具",
+        hidden: "没有已下架的工具",
+      },
       emptyHint: "点击「分享工具」，添加链接或上传独立 HTML 文件。",
       remove: "删除工具",
       removeConfirm: "确定删除「{title}」吗？删除后无法恢复，原网站不受影响。",

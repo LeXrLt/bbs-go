@@ -221,6 +221,7 @@ func registerAPIRoutes(group *gin.RouterGroup) {
 	tools.POST("/html", apiHandlers.ToolHTMLSave)
 	tools.POST("/html/:id", apiHandlers.ToolHTMLSave)
 	tools.GET("/html/:id", apiHandlers.ToolHTMLRead)
+	tools.GET("/site/:id/*path", apiHandlers.ToolSiteRead)
 	tools.POST("/create", apiHandlers.ToolCreate)
 	tools.POST("/update/:id", apiHandlers.ToolUpdate)
 	tools.POST("/delete/:id", apiHandlers.ToolRemove)

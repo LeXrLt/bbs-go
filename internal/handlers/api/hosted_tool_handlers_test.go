@@ -1,12 +1,16 @@
 package api
 
 import (
+	"archive/zip"
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"sort"
 	"strings"
 	"testing"
 
@@ -57,6 +61,132 @@ func getHTML(user *models.User, id, version string) *httptest.ResponseRecorder {
 	}
 	ToolHTMLRead(ctx)
 	return w
+}
+
+func uploadZip(user *models.User, input services.HostedToolInput, source []byte) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(w)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/tools/html", bytes.NewReader(source))
+	metadata, _ := json.Marshal(input)
+	ctx.Request.Header.Set("Content-Type", "application/zip")
+	ctx.Request.Header.Set("X-Tool-Metadata", url.PathEscape(string(metadata)))
+	if user != nil {
+		common.SetCurrentUser(ctx, user)
+	}
+	ToolHTMLSave(ctx)
+	return w
+}
+
+func getSite(user *models.User, id, asset, version string) *httptest.ResponseRecorder {
+	w := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(w)
+	ctx.Request = httptest.NewRequest(http.MethodGet, "/api/tools/site/"+id+"/"+asset+"?version="+version, nil)
+	ctx.Params = gin.Params{{Key: "id", Value: id}, {Key: "path", Value: "/" + asset}}
+	if user != nil {
+		common.SetCurrentUser(ctx, user)
+	}
+	ToolSiteRead(ctx)
+	return w
+}
+
+func testZip(t *testing.T, files map[string]string) []byte {
+	t.Helper()
+	var output bytes.Buffer
+	writer := zip.NewWriter(&output)
+	for name, content := range files {
+		entry, err := writer.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := entry.Write([]byte(content)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return output.Bytes()
+}
+
+func uploadFolder(user *models.User, input services.HostedToolInput, files map[string]string) *httptest.ResponseRecorder {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	metadata, _ := json.Marshal(input)
+	names := make([]string, 0, len(files))
+	for name := range files {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	paths, _ := json.Marshal(names)
+	_ = writer.WriteField("metadata", string(metadata))
+	_ = writer.WriteField("paths", string(paths))
+	for _, name := range names {
+		content := files[name]
+		part, err := writer.CreateFormFile("files", name)
+		if err != nil {
+			panic(err)
+		}
+		if _, err := part.Write([]byte(content)); err != nil {
+			panic(err)
+		}
+	}
+	if err := writer.Close(); err != nil {
+		panic(err)
+	}
+	w := httptest.NewRecorder()
+	ctx, _ := gin.CreateTestContext(w)
+	ctx.Request = httptest.NewRequest(http.MethodPost, "/api/tools/html", &body)
+	ctx.Request.Header.Set("Content-Type", writer.FormDataContentType())
+	if user != nil {
+		common.SetCurrentUser(ctx, user)
+	}
+	ToolHTMLSave(ctx)
+	return w
+}
+
+func TestHostedToolBundleAssetsAndSecurity(t *testing.T) {
+	setupHostedTools(t)
+	author := &models.User{Model: models.Model{Id: 958}}
+	source := testZip(t, map[string]string{
+		"web-tool/index.html":  `<!doctype html><html><head><link rel="stylesheet" href="css/app.css"></head><body><script src="app.js"></script></body></html>`,
+		"web-tool/css/app.css": "body { color: red; }",
+		"web-tool/app.js":      "document.body.dataset.ready = 'yes'",
+	})
+	draft := services.HostedToolInput{ToolInput: services.ToolInput{Title: "多文件工具", Summary: "ZIP 网页"}, Filename: "web-tool.zip", ArtifactType: services.ToolArtifactBundle}
+	if w := uploadZip(author, draft, source); w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	list, err := services.ListTools(author)
+	if err != nil || len(list.Items) != 1 || list.Items[0].ArtifactType != services.ToolArtifactBundle {
+		t.Fatal(list, err)
+	}
+	id := list.Items[0].ID
+	if w := getSite(author, id, "index.html", "0"); w.Code != 200 || !strings.Contains(w.Body.String(), "app.js") || !strings.Contains(w.Header().Get("Content-Security-Policy"), "sandbox allow-scripts") {
+		t.Fatal(w.Code, w.Header(), w.Body.String())
+	}
+	if w := getSite(author, id, "css/app.css", "0"); w.Code != 200 || !strings.Contains(w.Body.String(), "color: red") {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	if w := getSite(author, id, "../internal/models.go", "0"); w.Code != 400 && w.Code != 404 {
+		t.Fatal("path traversal accepted", w.Code)
+	}
+}
+
+func TestHostedToolFolderUpload(t *testing.T) {
+	setupHostedTools(t)
+	author := &models.User{Model: models.Model{Id: 959}}
+	draft := services.HostedToolInput{ToolInput: services.ToolInput{Title: "文件夹工具", Summary: "folder"}, Filename: "folder.zip"}
+	w := uploadFolder(author, draft, map[string]string{
+		"folder/index.html": `<!doctype html><body>folder</body>`,
+		"folder/app.js":     "console.log('folder')",
+	})
+	if w.Code != 200 {
+		t.Fatal(w.Code, w.Body.String())
+	}
+	list, err := services.ListTools(author)
+	if err != nil || len(list.Items) != 1 || list.Items[0].ArtifactType != services.ToolArtifactBundle {
+		t.Fatal(list, err)
+	}
 }
 
 func TestHostedToolVersionsAndPermissions(t *testing.T) {

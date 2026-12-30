@@ -36,12 +36,13 @@ type ToolAuthor struct {
 
 type ToolItem struct {
 	ToolInput
-	Version    int64      `json:"version"`
-	ID         string     `json:"id"`
-	Author     ToolAuthor `json:"author"`
-	Mine       bool       `json:"mine"`
-	Hidden     bool       `json:"hidden"`
-	UpdateTime int64      `json:"updateTime"`
+	Version      int64      `json:"version"`
+	ArtifactType string     `json:"artifactType"`
+	ID           string     `json:"id"`
+	Author       ToolAuthor `json:"author"`
+	Mine         bool       `json:"mine"`
+	Hidden       bool       `json:"hidden"`
+	UpdateTime   int64      `json:"updateTime"`
 }
 
 type ToolDirectory struct {
@@ -89,8 +90,8 @@ func ListTools(user *models.User) (ToolDirectory, error) {
 			row.Url = "/tools/app/" + idcodec.Encode(row.Id)
 		}
 		result.Items = append(result.Items, ToolItem{
-			Version: row.Version,
-			ID:      idcodec.Encode(row.Id), Mine: row.UserId == user.Id, Hidden: row.Hidden, UpdateTime: row.UpdateTime,
+			Version: row.Version, ArtifactType: row.ArtifactType,
+			ID: idcodec.Encode(row.Id), Mine: row.UserId == user.Id, Hidden: row.Hidden, UpdateTime: row.UpdateTime,
 			ToolInput: ToolInput{CategoryID: row.CategoryId, Title: row.Title, URL: row.Url, Summary: row.Summary},
 			Author:    ToolAuthor{ID: idcodec.Encode(row.UserId), Nickname: row.Nickname, Avatar: row.Avatar},
 		})

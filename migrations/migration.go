@@ -128,4 +128,5 @@ func init() {
 	register(27, "create member tool links", migrate_add_tool_links)
 	register(28, "add configurable tool categories", migrate_tool_categories)
 	register(29, "add hosted HTML tool versions", migrate_hosted_tools)
+	register(30, "add hosted web bundle artifacts", migrate_hosted_tool_bundles)
 }

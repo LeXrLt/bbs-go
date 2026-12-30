@@ -219,7 +219,19 @@ function ToolPlayer({ id }: { id: string }) {
       </header>
       {tool ? (
         <div className="min-h-0 flex-1">
-          <ToolSandbox html={tool.html} title={tool.title} />
+          {tool.artifactType === "bundle" ? (
+            <ToolSandbox
+              src={`/api/tools/site/${encodeURIComponent(id)}/${(
+                tool.entryPath || "index.html"
+              )
+                .split("/")
+                .map(encodeURIComponent)
+                .join("/")}?version=${tool.version}`}
+              title={tool.title}
+            />
+          ) : (
+            <ToolSandbox html={tool.html} title={tool.title} />
+          )}
         </div>
       ) : (
         <div
