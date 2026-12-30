@@ -29,6 +29,7 @@ const enUS = {
       confirmLogout: "Are you sure you want to sign out?",
       toggleMenu: "Toggle menu",
       repliesToMe: "Replies to me",
+      tools: "Tools",
     },
     footer: {
       poweredBy: "Powered by",
@@ -1494,6 +1495,16 @@ const enUS = {
     tools: {
       title: "Tool Directory",
       subtitle: "Discover tools built by your colleagues and share your own.",
+      recent: "Recently used",
+      hostedHTML: "HTML tool",
+      webBundle: "Web project",
+      externalLink: "External link",
+      guideTitle: "Before uploading: no coding experience required",
+      guideStep1: "1. One page file only: choose “Upload HTML”.",
+      guideStep2:
+        "2. With CSS, JavaScript or images: choose the folder, or upload a ZIP containing index.html.",
+      guideStep3:
+        "3. For React / Vue / Vite source: build it locally and upload dist; automatic source builds come later.",
       share: "Share a tool",
       method: "Publishing method",
       linkMode: "Share a link",
@@ -1573,6 +1584,7 @@ const enUS = {
       saved: "Changes saved",
       publish: "Publish",
       published: "Tool published",
+
       all: "All tools",
       mine: "My tools",
       hidden: "Hidden",
@@ -1583,6 +1595,7 @@ const enUS = {
       clear: "Clear search",
       noMatch: "No matching tools",
       empty: {
+        recent: "You have not used any tools yet",
         all: "No tools shared yet",
         mine: "You haven't shared any tools yet",
         hidden: "No hidden tools",

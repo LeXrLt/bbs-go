@@ -4,6 +4,7 @@ import {
   Ellipsis,
   Eye,
   EyeOff,
+  Info,
   LayoutGrid,
   Link2,
   Pencil,
@@ -44,7 +45,14 @@ import {
 import { userCanAccessDashboard } from "@/lib/auth/roles"
 import { useI18n } from "@/lib/i18n/provider"
 import { siteDestination } from "@/lib/site"
-import { filterTools, type ToolView } from "@/lib/tools"
+import {
+  addRecentToolId,
+  filterTools,
+  loadRecentToolIds,
+  orderToolsByRecent,
+  saveRecentToolIds,
+  type ToolView,
+} from "@/lib/tools"
 import { cn } from "@/lib/utils"
 
 import { ToolEditor } from "./tool-editor"
@@ -60,21 +68,29 @@ function ToolCard({
   tool,
   category,
   actions,
+  onOpen,
 }: {
   tool: ToolItem
   category?: string
   actions: React.ReactNode
+  onOpen?: () => void
 }) {
   const { t, locale } = useI18n()
   const href = siteDestination(tool.url)
+  const typeLabel =
+    tool.version > 0
+      ? tool.artifactType === "bundle"
+        ? t("pages.tools.webBundle")
+        : t("pages.tools.hostedHTML")
+      : t("pages.tools.externalLink")
   const destination =
     tool.version > 0
-      ? `HTML · v${tool.version}`
+      ? `${typeLabel} · v${tool.version}`
       : href?.startsWith("/")
-        ? t("pages.tools.internal")
+        ? `${typeLabel} · ${t("pages.tools.internal")}`
         : href
-          ? new URL(href).host
-          : ""
+          ? `${typeLabel} · ${new URL(href).host}`
+          : typeLabel
   const initial = Array.from(tool.title)[0]?.toUpperCase()
   const updated = new Date(tool.updateTime)
   return (
@@ -96,6 +112,7 @@ function ToolCard({
               target="_blank"
               rel="noopener noreferrer"
               className="group-hover:text-primary after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-primary"
+              onClick={onOpen}
             >
               {tool.title}
             </a>
@@ -161,27 +178,49 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
   const user = useCurrentUser()
   const revalidator = useRevalidator()
   const [view, setView] = React.useState<ToolView>("all")
+  const [recentIds, setRecentIds] = React.useState<string[]>([])
   const [categoryId, setCategoryId] = React.useState<number | null>(null)
   const [query, setQuery] = React.useState("")
   const [editor, setEditor] = React.useState<{ tool?: ToolItem } | null>(null)
   const [confirm, setConfirm] = React.useState<ConfirmDialogState>(null)
   const [busy, setBusy] = React.useState(false)
   const items = data?.items ?? []
+
+  React.useEffect(() => {
+    setRecentIds(user?.id ? loadRecentToolIds(user.id) : [])
+  }, [user?.id])
   const canManage = Boolean(data?.canManage)
   const activeView = !canManage && view === "hidden" ? "all" : view
   const views: ToolView[] = canManage
-    ? ["all", "mine", "hidden"]
-    : ["all", "mine"]
+    ? ["all", "recent", "mine", "hidden"]
+    : ["all", "recent", "mine"]
   const categories = data?.categories ?? []
   const categoryNames = new Map(categories.map(({ id, name }) => [id, name]))
-  const scopedItems = filterTools(items, activeView, "")
+  const scopedItems = filterTools(items, activeView, "", null, recentIds)
   if (categories.length && scopedItems.some((item) => item.categoryId === 0)) {
     categoryNames.set(0, t("pages.tools.uncategorized"))
   }
   const activeCategory =
     categoryId !== null && categoryNames.has(categoryId) ? categoryId : null
-  const results = filterTools(scopedItems, activeView, query, activeCategory)
+  const filteredResults = filterTools(
+    scopedItems,
+    activeView,
+    query,
+    activeCategory,
+    recentIds
+  )
+  const results =
+    activeView === "recent"
+      ? orderToolsByRecent(filteredResults, recentIds)
+      : filteredResults
   const searching = Boolean(query.trim()) || activeCategory !== null
+
+  function markRecentlyUsed(tool: ToolItem) {
+    if (!user?.id) return
+    const next = addRecentToolId(recentIds, tool.id)
+    setRecentIds(next)
+    saveRecentToolIds(user.id, next)
+  }
 
   async function run(
     action: () => Promise<void>,
@@ -313,6 +352,19 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
             </Link>
           )}
         </div>
+        <details className="mt-5 rounded-xl border bg-card/70 px-4 py-3 text-sm">
+          <summary className="cursor-pointer font-medium text-foreground marker:text-primary">
+            <span className="inline-flex items-center gap-2">
+              <Info className="size-4 text-primary" aria-hidden />
+              {t("pages.tools.guideTitle")}
+            </span>
+          </summary>
+          <div className="mt-3 grid gap-2 leading-6 text-muted-foreground sm:grid-cols-3">
+            <p>{t("pages.tools.guideStep1")}</p>
+            <p>{t("pages.tools.guideStep2")}</p>
+            <p>{t("pages.tools.guideStep3")}</p>
+          </div>
+        </details>
         {!data ? (
           <div
             role="alert"
@@ -345,7 +397,7 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
                   >
                     {t(`pages.tools.${key}`)}{" "}
                     <span className="text-xs tabular-nums">
-                      {filterTools(items, key, "").length}
+                      {filterTools(items, key, "", null, recentIds).length}
                     </span>
                   </button>
                 ))}
@@ -407,6 +459,7 @@ export function ToolsPage({ data }: { data: ToolDirectory | null }) {
                     tool={tool}
                     category={categoryNames.get(tool.categoryId)}
                     actions={actions(tool)}
+                    onOpen={() => markRecentlyUsed(tool)}
                   />
                 ))}
               </div>

@@ -29,6 +29,7 @@ const zhCN = {
       confirmLogout: "确定退出登录吗？",
       toggleMenu: "展开菜单",
       repliesToMe: "回复我的",
+      tools: "工具广场",
     },
     footer: {
       poweredBy: "Powered by",
@@ -1464,6 +1465,16 @@ const zhCN = {
     tools: {
       title: "工具广场",
       subtitle: "发现同事开发的工具，也可以分享自己的作品。",
+      recent: "最近使用",
+      hostedHTML: "HTML 工具",
+      webBundle: "网页项目",
+      externalLink: "外部链接",
+      guideTitle: "上传前先看：不会写代码也可以使用",
+      guideStep1: "1. 只有一个页面文件：选择“上传 HTML”。",
+      guideStep2:
+        "2. 如果还有 CSS、JavaScript 或图片：直接选择文件夹，或上传包含 index.html 的 ZIP。",
+      guideStep3:
+        "3. 如果是 React / Vue / Vite 源码：先在本地构建后上传 dist；源码自动构建将在后续阶段支持。",
       share: "分享工具",
       method: "发布方式",
       linkMode: "分享链接",
@@ -1532,6 +1543,7 @@ const zhCN = {
       saved: "修改已保存",
       publish: "确认发布",
       published: "工具已发布",
+
       all: "全部工具",
       mine: "我的工具",
       hidden: "已下架",
@@ -1542,6 +1554,7 @@ const zhCN = {
       clear: "清空搜索",
       noMatch: "没有匹配的工具",
       empty: {
+        recent: "你还没有使用过工具",
         all: "还没有人分享工具",
         mine: "你还没有分享工具",
         hidden: "没有已下架的工具",
