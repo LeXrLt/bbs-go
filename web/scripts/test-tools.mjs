@@ -1,7 +1,11 @@
 import assert from "node:assert/strict"
 import { sandboxDocument, maxToolBytes } from "../lib/tool-sandbox.ts"
 import { siteDestination } from "../lib/site.ts"
-import { filterTools } from "../lib/tools.ts"
+import {
+  addRecentToolId,
+  filterTools,
+  orderToolsByRecent,
+} from "../lib/tools.ts"
 
 for (const value of [
   "",
@@ -21,6 +25,7 @@ assert.equal(
 )
 
 const shared = {
+  id: "shared",
   title: "Calendar",
   summary: "财报日期",
   url: "/calendar",
@@ -30,6 +35,7 @@ const shared = {
 }
 const mine = {
   ...shared,
+  id: "mine",
   title: "复盘",
   summary: "回购",
   url: "/daily-review",
@@ -93,3 +99,17 @@ assert.equal(
   source
 )
 console.log("Hosted tool sandbox restrictions and srcdoc encoding passed")
+
+assert.deepEqual(filterTools(categorized, "recent", "", 22, [mine.id]), [
+  categorized[1],
+])
+assert.deepEqual(
+  filterTools(categorized, "recent", "财报", null, [mine.id]),
+  []
+)
+assert.deepEqual(addRecentToolId(["a", "b"], "b"), ["b", "a"])
+assert.deepEqual(orderToolsByRecent([shared, mine], [mine.id, shared.id]), [
+  mine,
+  shared,
+])
+console.log("Recent tool history filters and ordering work")

@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Heart,
   LayoutDashboard,
+  LayoutGrid,
   ListChecks,
   LogOut,
   Menu,
@@ -77,6 +78,14 @@ function targetFor(openInNewWindow?: boolean) {
 
 function relFor(openInNewWindow?: boolean) {
   return openInNewWindow ? "noopener noreferrer" : undefined
+}
+
+function hasToolsLink(navs: SiteNav[]) {
+  return navs.some(
+    (nav) =>
+      nav.url === "/tools" ||
+      nav.children?.some((child) => child.url === "/tools")
+  )
 }
 
 function useCurrentFullPath() {
@@ -187,7 +196,13 @@ function MsgNotice({ count, t }: { count: number; t: TFunction }) {
   )
 }
 
-function DesktopNav({ navs }: { navs: SiteNav[] }) {
+function DesktopNav({
+  navs,
+  toolsLabel,
+}: {
+  navs: SiteNav[]
+  toolsLabel: string
+}) {
   return (
     <nav className="hidden items-center md:flex" aria-label="Main">
       <div className="group/navigation-menu relative flex max-w-max flex-1 items-center justify-center">
@@ -241,6 +256,18 @@ function DesktopNav({ navs }: { navs: SiteNav[] }) {
                 {nav.title}
               </Link>
             )
+          )}
+          {!hasToolsLink(navs) && (
+            <Link
+              href="/tools"
+              className={cn(
+                buttonVariants({ variant: "ghost", size: "default" }),
+                "gap-1.5 bg-transparent"
+              )}
+            >
+              <LayoutGrid className="size-4" aria-hidden="true" />
+              {toolsLabel}
+            </Link>
           )}
         </div>
       </div>
@@ -481,6 +508,17 @@ function MobileMenu({
                 )}
               </div>
             ))}
+            {!hasToolsLink(navs) && (
+              <SheetClose asChild onClick={closeMobileMenu}>
+                <Link
+                  href="/tools"
+                  className="flex items-center rounded-md px-3 py-2.5 text-sm font-medium transition-colors hover:bg-accent hover:text-accent-foreground"
+                >
+                  <LayoutGrid className="mr-3 size-4" aria-hidden="true" />
+                  {t("common.header.tools")}
+                </Link>
+              </SheetClose>
+            )}
           </nav>
 
           <Separator />
@@ -606,7 +644,7 @@ export function SiteHeader() {
               )}
             </Link>
 
-            <DesktopNav navs={navs} />
+            <DesktopNav navs={navs} toolsLabel={t("common.header.tools")} />
           </div>
 
           <div className="hidden items-center space-x-4 md:flex">
